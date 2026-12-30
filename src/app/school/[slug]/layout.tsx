@@ -1,42 +1,45 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
-import { signOut } from '../../login/actions'
-import { ghost } from '@/lib/ui'
+import { schoolMenu } from '@/lib/menu'
+import { SideNav } from '@/components/side-nav'
+import { Brand } from '@/components/brand'
+import { BranchPicker } from '@/components/branch-picker'
+import '../../proto.css'
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> }
 
 export default function SchoolLayout({ children, params }: Props) {
   return (
-    <Suspense fallback={<p className="p-6 opacity-70">Loading…</p>}>
-      <Shell params={params}>{children}</Shell>
-    </Suspense>
+    <div className="bc bc-page">
+      <Suspense fallback={<p style={{ padding: 16 }}>Loading…</p>}>
+        <Shell params={params}>{children}</Shell>
+      </Suspense>
+    </div>
   )
 }
 
 async function Shell({ children, params }: Props) {
   const { slug } = await params
-  const { school, canManage } = await getSchool(slug)
-  const links = canManage ? [['', 'Overview'], ['terms', 'Terms'], ['classes', 'Classes'], ['subjects', 'Subjects'], ['staff', 'Staff']] : [['', 'Overview']]
+  const { supabase, school, roles, isOwner } = await getSchool(slug)
+  // Sister branches this person may open. Row-level security already hides the ones they do not belong to.
+  const { data: sisters } = school.group_id ? await supabase.from('schools').select('slug, name, branch_name').eq('group_id', school.group_id).order('created_at') : { data: null }
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-xl font-semibold">{school.name}</div>
-          <div className="text-sm capitalize opacity-70">{school.plan} plan</div>
+    <>
+      <div className="top">
+        <Brand />
+        {sisters && sisters.length > 1 ? <BranchPicker current={slug} branches={sisters.map((b) => ({ slug: b.slug, label: b.branch_name ? `${b.branch_name} branch` : b.name }))} /> : null}
+        <span className="hint">{school.name}</span>
+        <div className="tabs">
+          <Link className="tab on" href={`/school/${slug}`}>{isOwner ? 'School portal' : 'My portal'}</Link>
+          <Link className="tab" href={`/s/${slug}`}>Public portfolio</Link>
+          {isOwner ? <Link className="tab" href="/owner">Owner portal</Link> : null}
         </div>
-        <form action={signOut}>
-          <button className={ghost}>Sign out</button>
-        </form>
-      </header>
-      <nav aria-label="School" className="mt-4 flex flex-wrap gap-2 border-b pb-3 text-sm">
-        {links.map(([path, text]) => (
-          <Link key={path} href={`/school/${slug}${path ? `/${path}` : ''}`} className={ghost}>
-            {text}
-          </Link>
-        ))}
-      </nav>
-      <main className="mt-6 flex flex-col gap-6">{children}</main>
-    </div>
+      </div>
+      <div className="shell">
+        <SideNav groups={schoolMenu(slug, roles, isOwner, school.boarding_mode)} />
+        <section className="mp">{children}</section>
+      </div>
+    </>
   )
 }

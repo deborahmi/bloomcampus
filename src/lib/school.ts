@@ -12,7 +12,7 @@ export const getSchool = cache(async (slug: string) => {
   if (!auth?.claims) redirect('/login')
   const { data: school } = await supabase
     .from('schools')
-    .select('id, name, slug, plan, status, levels, boarding_mode')
+    .select('id, name, slug, plan, status, levels, boarding_mode, group_id, branch_name')
     .eq('slug', slug)
     .maybeSingle()
   if (!school) redirect('/dashboard')
@@ -24,10 +24,12 @@ export const getSchool = cache(async (slug: string) => {
   const isOwner = owner === true
   return {
     supabase,
-    school: school as { id: string; name: string; slug: string; plan: string; status: string; levels: string[]; boarding_mode: string },
+    school: school as { id: string; name: string; slug: string; plan: string; status: string; levels: string[]; boarding_mode: string; group_id: string | null; branch_name: string | null },
     roles,
     isOwner,
     canManage: isOwner || roles.some((r) => MANAGEMENT.includes(r)),
     canAdmin: isOwner || roles.includes('admin'),
+    userId: auth.claims.sub as string,
+    email: (auth.claims.email as string | undefined) ?? '',
   }
 })

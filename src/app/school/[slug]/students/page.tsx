@@ -1,0 +1,112 @@
+import Link from 'next/link'
+import { getSchool } from '@/lib/school'
+import { cap } from '@/lib/plans'
+import { Modal } from '@/components/modal'
+import { TableSearch } from '@/components/table-search'
+import { FilterSelect } from '@/components/filter-select'
+import { deleteStudent } from '../actions'
+import { Notice } from '../notice'
+import { StudentForm } from '../student-form'
+
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; status?: string }> }
+
+function age(dob: string | null) {
+  if (!dob) return '—'
+  const d = new Date(dob)
+  const now = new Date()
+  let years = now.getFullYear() - d.getFullYear()
+  if (now.getMonth() < d.getMonth() || (now.getMonth() === d.getMonth() && now.getDate() < d.getDate())) years--
+  return `${dob} (${years} yrs)`
+}
+
+export default async function Students({ params, searchParams }: Props) {
+  const { slug } = await params
+  const { error, class: classId, status } = await searchParams
+  const { supabase, school, canManage } = await getSchool(slug)
+  let query = supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, user_id').eq('school_id', school.id).order('surname').order('first_name')
+  if (classId) query = query.eq('classroom_id', classId)
+  if (status === 'active' || status === 'inactive') query = query.eq('status', status)
+  const [{ data: students }, { data: rooms }, { data: parents }, { data: last }] = await Promise.all([
+    query,
+    supabase.from('classrooms').select('id, name, level, stream').eq('school_id', school.id).order('sort_order').order('name'),
+    supabase.from('parents').select('id, name, phone').eq('school_id', school.id).order('name'),
+    supabase.from('students').select('admission_no').eq('school_id', school.id).order('created_at', { ascending: false }).limit(1),
+  ])
+  const room = new Map((rooms ?? []).map((r) => [r.id, r]))
+  const boarding = school.boarding_mode !== 'day'
+  const lastNo = last?.[0]?.admission_no ?? ''
+  const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''
+  return (
+    <>
+      <h2>Students &amp; Pupils</h2>
+      <Notice error={error} />
+      <div className="card">
+        {canManage ? (
+          <p>
+            <Modal label="+ New student" title="New student" wide>
+              <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={boarding} nextNo={nextNo} />
+            </Modal>
+          </p>
+        ) : null}
+        <div className="row">
+          <FilterSelect name="class" label="Class" options={[['', 'All classrooms'], ...(rooms ?? []).map((r) => [r.id, r.name] as [string, string])]} />
+          <FilterSelect name="status" label="Status" options={[['', 'Active and inactive'], ['active', 'Active'], ['inactive', 'Inactive']]} />
+          <div>
+            <label>Search</label>
+            <TableSearch table="students" />
+          </div>
+        </div>
+        <p className="hint" style={{ margin: '10px 0 0' }}>Total: <b>{students?.length ?? 0}</b> students</p>
+      </div>
+      <div className="card">
+        <div className="tw">
+          <table id="students">
+            <thead>
+              <tr>
+                <th>Admission No.</th><th>Surname</th><th>First name</th><th>Other name</th><th>Gender</th><th>Date of birth</th><th>Class</th><th>Level</th><th>Stream</th><th>Status</th>
+                {boarding ? <th>Day / boarding</th> : null}
+                <th>Address</th><th>Sign-in</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {(students ?? []).map((s) => {
+                const r = room.get(s.classroom_id)
+                return (
+                  <tr key={s.id} data-r>
+                    <td>{s.admission_no}</td>
+                    <td>{s.surname}</td>
+                    <td>{s.first_name}</td>
+                    <td>{s.other_name ?? '—'}</td>
+                    <td>{s.gender}</td>
+                    <td>{age(s.date_of_birth)}</td>
+                    <td>{r?.name ?? '—'}</td>
+                    <td>{r ? cap(r.level) : '—'}</td>
+                    <td>{r?.stream ?? '—'}</td>
+                    <td>{cap(s.status)}</td>
+                    {boarding ? <td>{cap(s.residence)}</td> : null}
+                    <td>{s.address ?? '—'}</td>
+                    <td>{s.user_id ? <span className="ok">Yes</span> : 'No'}</td>
+                    <td>
+                      {canManage ? (
+                        <>
+                          <Link href={`/school/${slug}/students/${s.id}`}>Edit</Link>
+                          {' · '}
+                          <form action={deleteStudent}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={s.id} />
+                            <button className="lnk" aria-label={`Remove ${s.first_name} ${s.surname}`}>✕</button>
+                          </form>
+                        </>
+                      ) : null}
+                    </td>
+                  </tr>
+                )
+              })}
+              {!students?.length ? <tr><td colSpan={boarding ? 14 : 13} className="hint">No students yet.</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,79 @@
+import Link from 'next/link'
+import { getSchool } from '@/lib/school'
+import { saveProfile } from '../actions'
+import { Notice } from '../notice'
+
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> }
+
+export default async function Profile({ params, searchParams }: Props) {
+  const { slug } = await params
+  const { error } = await searchParams
+  const { supabase, school, canAdmin } = await getSchool(slug)
+  const { data } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  const p = (data?.profile ?? {}) as Record<string, string | boolean | undefined>
+  const v = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : '')
+  const boarding = school.boarding_mode !== 'day'
+  return (
+    <>
+      <h2>Edit School Profile</h2>
+      <Notice error={error} />
+      <div className="card">
+        <b>Your public portfolio</b>
+        <p className="hint" style={{ margin: '4px 0 8px' }}>Every school gets this page automatically. What you save here shows on it.</p>
+        <div className="lk"><Link href={`/s/${slug}`}>/s/{slug}</Link></div>
+      </div>
+      <form action={saveProfile}>
+        <fieldset disabled={!canAdmin} style={{ border: 0, padding: 0, margin: 0 }}>
+          <input type="hidden" name="slug" value={slug} />
+          <div className="card">
+            <b>School</b>
+            <div className="row">
+              <div><label htmlFor="p1">School name</label><input id="p1" name="name" type="text" defaultValue={school.name} required /></div>
+              <div><label htmlFor="p2">Motto</label><input id="p2" name="tag" type="text" defaultValue={v('tag')} /></div>
+            </div>
+            <div className="row">
+              <div><label htmlFor="p3">Main colour</label><input id="p3" name="c1" type="color" defaultValue={v('c1') || '#7a1f3d'} /></div>
+              <div><label htmlFor="p4">Second colour</label><input id="p4" name="c2" type="color" defaultValue={v('c2') || '#f0b429'} /></div>
+            </div>
+            {boarding ? (
+              <>
+                <label htmlFor="p5">Day and boarding (shown first on the portfolio)</label>
+                <textarea id="p5" name="boardTxt" defaultValue={v('boardTxt')} />
+              </>
+            ) : null}
+          </div>
+          <div className="card">
+            <b>About us</b>
+            <label htmlFor="p6">Our mission</label>
+            <textarea id="p6" name="mis" defaultValue={v('mis')} />
+            <label htmlFor="p7">Our vision</label>
+            <textarea id="p7" name="vis" defaultValue={v('vis')} />
+            <label htmlFor="p8">Core values (separate with commas)</label>
+            <input id="p8" name="val" type="text" defaultValue={v('val')} />
+          </div>
+          <div className="card">
+            <b>Contact and location</b>
+            <label htmlFor="p9">Address (shown on the map)</label>
+            <input id="p9" name="loc" type="text" defaultValue={v('loc')} />
+            <div className="row">
+              <div><label htmlFor="p10">Phone</label><input id="p10" name="phone" type="tel" defaultValue={v('phone')} /></div>
+              <div><label htmlFor="p11">Email</label><input id="p11" name="email" type="email" defaultValue={v('email')} /></div>
+            </div>
+          </div>
+          <div className="card">
+            <b>Admissions</b>
+            <label className="chk"><input type="checkbox" name="admS" defaultChecked={p.admS === true} /> Student admission is open</label>
+            <label className="chk"><input type="checkbox" name="admF" defaultChecked={p.admF === true} /> Staff recruitment is open</label>
+            <div className="row">
+              <div><label htmlFor="p12">Applications open</label><input id="p12" name="d1" type="date" defaultValue={v('d1')} /></div>
+              <div><label htmlFor="p13">Applications close</label><input id="p13" name="d2" type="date" defaultValue={v('d2')} /></div>
+              <div><label htmlFor="p14">Entrance examination</label><input id="p14" name="ex" type="date" defaultValue={v('ex')} /></div>
+              <div><label htmlFor="p15">Staff interviews</label><input id="p15" name="iv" type="date" defaultValue={v('iv')} /></div>
+            </div>
+          </div>
+          {canAdmin ? <p><button className="btn">Save profile</button></p> : <p className="hint">Only the school admin can change the profile.</p>}
+        </fieldset>
+      </form>
+    </>
+  )
+}

@@ -3,70 +3,48 @@
 import { useActionState } from 'react'
 import { createSchool, type FormState } from './actions'
 
-const field = 'rounded-lg border px-3 py-2'
-const label = 'flex flex-col gap-1 text-sm'
-
 export function NewSchoolForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(createSchool, null)
   return (
-    <form action={action} className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2">
-      <h2 className="text-lg font-semibold sm:col-span-2">Add a school</h2>
-      <label className={label}>
-        School name
-        <input name="name" required className={field} />
-      </label>
-      <label className={label}>
-        School code (students type this to sign in)
-        <input name="slug" placeholder="Made from the name if left empty" autoCapitalize="none" className={field} />
-      </label>
-      <label className={label}>
-        Plan
-        <select name="plan" defaultValue="standard" className={field}>
-          <option value="basic">Basic</option>
-          <option value="standard">Standard</option>
-          <option value="premium">Premium</option>
-        </select>
-      </label>
-      <label className={label}>
-        Day or boarding
-        <select name="boarding_mode" defaultValue="day" className={field}>
-          <option value="day">Day only</option>
-          <option value="boarding">Boarding only</option>
-          <option value="both">Day and boarding</option>
-        </select>
-      </label>
-      <fieldset className="flex flex-wrap gap-4 text-sm sm:col-span-2">
-        <legend className="mb-1">Levels</legend>
-        {['nursery', 'primary', 'secondary'].map((l) => (
-          <label key={l} className="flex items-center gap-2 capitalize">
-            <input type="checkbox" name="levels" value={l} defaultChecked={l === 'primary'} /> {l}
-          </label>
-        ))}
-      </fieldset>
-      <h3 className="mt-2 font-medium sm:col-span-2">School admin (proprietor)</h3>
-      <label className={label}>
-        Surname
-        <input name="surname" required className={field} />
-      </label>
-      <label className={label}>
-        First name
-        <input name="first_name" required className={field} />
-      </label>
-      <label className={label}>
-        Email (used to sign in)
-        <input name="email" type="email" required className={field} />
-      </label>
-      <label className={label}>
-        Starting password (8 characters or more)
-        <input name="password" type="text" minLength={8} required autoComplete="off" className={field} />
-      </label>
-      <div className="flex items-center gap-3 sm:col-span-2">
-        <button disabled={pending} className="rounded-lg bg-linear-to-br from-brand to-brand-2 px-4 py-2 font-medium text-white disabled:opacity-60">
-          {pending ? 'Creating…' : 'Create school'}
-        </button>
-        {state?.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null}
-        {state?.ok ? <p role="status" className="text-sm text-green-700">{state.ok}</p> : null}
+    <form action={action}>
+      <div className="row">
+        <div><label htmlFor="n1">School name</label><input id="n1" name="name" type="text" required /></div>
+        <div><label htmlFor="n2">School code (web address)</label><input id="n2" name="slug" type="text" placeholder="Made from the name if left empty" autoCapitalize="none" /></div>
       </div>
+      <div className="row">
+        <div>
+          <label htmlFor="n3">Plan</label>
+          <select id="n3" name="plan" defaultValue="standard">
+            <option value="basic">Basic</option>
+            <option value="standard">Standard</option>
+            <option value="premium">Premium</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="n4">Day or boarding</label>
+          <select id="n4" name="boarding_mode" defaultValue="day">
+            <option value="day">Day only</option>
+            <option value="boarding">Boarding only</option>
+            <option value="both">Day and boarding</option>
+          </select>
+        </div>
+      </div>
+      <label>Levels</label>
+      {['nursery', 'primary', 'secondary'].map((l) => (
+        <label key={l} className="chk" style={{ textTransform: 'capitalize' }}><input type="checkbox" name="levels" value={l} defaultChecked={l === 'primary'} /> {l}</label>
+      ))}
+      <p style={{ margin: '12px 0 0' }}><b>School admin (proprietor)</b></p>
+      <div className="row">
+        <div><label htmlFor="n5">First name</label><input id="n5" name="first_name" type="text" required /></div>
+        <div><label htmlFor="n6">Surname</label><input id="n6" name="surname" type="text" required /></div>
+      </div>
+      <div className="row">
+        <div><label htmlFor="n7">Email (used to sign in)</label><input id="n7" name="email" type="email" required /></div>
+        <div><label htmlFor="n8">Starting password (8 or more characters)</label><input id="n8" name="password" type="text" minLength={8} required autoComplete="off" /></div>
+      </div>
+      {state?.error ? <div className="no" role="alert" style={{ margin: '8px 0' }}>{state.error}</div> : null}
+      {state?.ok ? <div className="ok" role="status" style={{ margin: '8px 0' }}>{state.ok}</div> : null}
+      <p style={{ margin: '12px 0 0' }}><button className="btn" disabled={pending}>{pending ? 'Creating…' : 'Create school'}</button></p>
     </form>
   )
 }

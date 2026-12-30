@@ -52,7 +52,7 @@ export async function createSchool(_prev: FormState, fd: FormData): Promise<Form
     const { error: e1 } = await admin.from('memberships').insert({ school_id: school.id, user_id: userId, role: 'admin' })
     const { error: e2 } = e1
       ? { error: e1 }
-      : await admin.from('staff').insert({ school_id: school.id, user_id: userId, surname, first_name: firstName, email, position: 'Proprietor' })
+      : await admin.from('staff').insert({ school_id: school.id, user_id: userId, surname, first_name: firstName, email, position: 'Proprietor', kind: 'admin' })
     failed = e1 ?? e2
   }
   if (failed) {
@@ -61,7 +61,7 @@ export async function createSchool(_prev: FormState, fd: FormData): Promise<Form
     await admin.auth.admin.deleteUser(userId)
     return { error: 'We could not create the school. Nothing was saved. Please try again.' }
   }
-  revalidatePath('/owner')
+  revalidatePath('/owner', 'layout')
   return { ok: `${name} is ready. The admin signs in with ${email} and the starting password you set.` }
 }
 
@@ -72,5 +72,36 @@ export async function updateSchool(fd: FormData) {
   const status = text(fd, 'status')
   if (!id || !PLANS.includes(plan) || !STATUSES.includes(status)) return
   await createAdminClient().from('schools').update({ plan, status }).eq('id', id)
-  revalidatePath('/owner')
+  revalidatePath('/owner', 'layout')
+}
+
+// ---------- school payments ----------
+export async function decidePayment(fd: FormData) {
+  await requireOwner()
+  const id = text(fd, 'id')
+  const status = text(fd, 'decision') === 'paid' ? 'paid' : 'rejected'
+  if (!id) return
+  await createAdminClient().from('plan_payments').update({ status, decided_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending')
+  revalidatePath('/owner', 'layout')
+}
+
+export async function saveBank(fd: FormData) {
+  await requireOwner()
+  await createAdminClient().from('platform_settings').update({ bank_details: text(fd, 'bank_details') }).eq('id', true)
+  revalidatePath('/owner', 'layout')
+}
+
+// ---------- approving new schools and branches ----------
+export async function decideSchool(fd: FormData) {
+  await requireOwner()
+  const id = text(fd, 'id')
+  if (!id) return
+  const admin = createAdminClient()
+  if (text(fd, 'decision') === 'approve') {
+    await admin.from('schools').update({ status: 'active' }).eq('id', id).eq('status', 'pending')
+  } else {
+    // Only a school that was never opened can be turned down, so no records are ever lost this way.
+    await admin.from('schools').delete().eq('id', id).eq('status', 'pending')
+  }
+  revalidatePath('/owner', 'layout')
 }

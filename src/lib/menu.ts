@@ -1,0 +1,41 @@
+import menu from './menu.json'
+import type { NavGroup } from '@/components/side-nav'
+
+// Screens that exist so far. Everything else in the prototype's menu opens a "being built" page.
+const BUILT = new Set(['stats', 'teach', 'acct', 'admins', 'rooms', 'subj', 'terms', 'profile', 'out', 'platform', 'schools', 'students', 'parents', 'billing', 'spay', 'branches'])
+const ROLE_KEY: Record<string, string> = { admin: 'admin', principal: 'principal', vice_principal: 'vp', head_teacher: 'headm', accountant: 'accountant', teacher: 'teacher', house_staff: 'house', student: 'student' }
+const RENAME: Record<string, string> = { students: 'Students & Pupils' }
+type Raw = (string | undefined)[]
+const roles = menu.roles as unknown as Record<string, { name: string; ok: string[] | '*' | null; groups: [string, Raw[]][] | null }>
+const extra = menu.extra as unknown as Record<string, [string, Raw[]]>
+
+function group(title: string, raw: Raw[], base: string, home: string): NavGroup {
+  return { title, items: raw.map(([key, text, tag]) => ({ key: key!, text: RENAME[key!] ?? text!, href: key === home ? base : `${base}/${key}`, built: BUILT.has(key!), isNew: tag === 'NEW' })) }
+}
+
+export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean, boardingMode: string): NavGroup[] {
+  const base = `/school/${slug}`
+  const keys = memberRoles.map((r) => ROLE_KEY[r]).filter(Boolean)
+  const all = isOwner || keys.some((k) => roles[k]?.ok === '*')
+  const allowed = new Set(keys.flatMap((k) => (Array.isArray(roles[k]?.ok) ? (roles[k].ok as string[]) : [])))
+  const out: NavGroup[] = []
+  for (const k of keys) if (extra[k]) out.push(group(extra[k][0], extra[k][1], base, 'stats'))
+  for (const [title, raw] of menu.groups as unknown as [string, Raw[]][]) {
+    if (title === 'Boarding' && boardingMode === 'day') continue
+    const items = raw.filter(([key]) => all || allowed.has(key!)).flatMap((item) => (item[0] === 'billing' && all ? [item, ['branches', 'Branches', 'NEW'] as Raw] : [item]))
+    if (items.length) out.push(group(title, items, base, 'stats'))
+  }
+  if (!out.some((g) => g.items.some((i) => i.key === 'out'))) out.push({ title: 'Account', items: [{ key: 'out', text: 'Logout', href: '#', built: true }] })
+  return out
+}
+
+export function ownerMenu(): NavGroup[] {
+  return roles.owner.groups!.map(([title, raw]) => group(title, raw, '/owner', 'platform'))
+}
+
+export function pageTitle(key: string) {
+  const every = [...(menu.groups as unknown as [string, Raw[]][]), ...Object.values(extra), ...roles.owner.groups!].flatMap(([, raw]) => raw)
+  if (key === 'branches') return 'Branches'
+  const hit = every.find(([k]) => k === key)
+  return hit ? RENAME[key] ?? hit[1]! : null
+}

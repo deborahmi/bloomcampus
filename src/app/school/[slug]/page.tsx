@@ -1,36 +1,45 @@
 import { getSchool } from '@/lib/school'
-import { card, day } from '@/lib/ui'
 
-export default async function Overview({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Statistics({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const { supabase, school, canManage } = await getSchool(slug)
-  const count = async (table: string) =>
-    (await supabase.from(table).select('id', { count: 'exact', head: true }).eq('school_id', school.id)).count ?? 0
-  const [students, staff, classes, subjects, { data: term }] = await Promise.all([
-    count('students'), count('staff'), count('classrooms'), count('subjects'),
-    supabase.from('terms').select('session_year, term_no, starts_on, ends_on').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
+  const [{ data: students }, { data: rooms }, { data: term }] = await Promise.all([
+    supabase.from('students').select('gender, status, classroom_id').eq('school_id', school.id),
+    supabase.from('classrooms').select('id, level').eq('school_id', school.id),
+    supabase.from('terms').select('session_year, term_no').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
   ])
-  const tiles = canManage ? [['Students', students], ['Staff', staff], ['Classes', classes], ['Subjects', subjects]] : []
+  const all = students ?? []
+  const levelOf = new Map((rooms ?? []).map((r) => [r.id, r.level as string]))
+  const count = (fn: (s: (typeof all)[number]) => boolean) => all.filter(fn).length
+  const levels = school.levels.map((l) => [l, count((s) => levelOf.get(s.classroom_id) === l)] as const)
+  const most = Math.max(1, ...levels.map(([, n]) => n))
   return (
     <>
-      <section className={card}>
-        <h1 className="text-lg font-semibold">Current term</h1>
-        {term ? (
-          <p className="mt-1">
-            Term {term.term_no}, {term.session_year}/{term.session_year + 1} session · {day(term.starts_on)} to {day(term.ends_on)}
-          </p>
-        ) : (
-          <p className="mt-1 opacity-70">No current term has been set yet.</p>
-        )}
-      </section>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {tiles.map(([name, n]) => (
-          <div key={name} className={card}>
-            <div className="text-2xl font-semibold">{n}</div>
-            <div className="text-sm opacity-70">{name}</div>
+      <h2>Statistics</h2>
+      <p className="hint">
+        Whole school{term ? ` · ${['First', 'Second', 'Third'][term.term_no - 1]} Term ${term.session_year}/${String(term.session_year + 1).slice(2)}` : ' · no current term set'}
+      </p>
+      {canManage ? (
+        <>
+          <div className="stats">
+            <div className="stat"><b>{count((s) => s.gender === 'Male')}</b>Males</div>
+            <div className="stat"><b>{count((s) => s.gender === 'Female')}</b>Females</div>
+            <div className="stat"><b>{count((s) => s.status === 'active')}</b>Active</div>
+            <div className="stat"><b>{count((s) => s.status === 'inactive')}</b>Inactive</div>
           </div>
-        ))}
-      </section>
+          <div className="card">
+            <b>Students &amp; Pupils by level</b>
+            {levels.map(([l, n]) => (
+              <div key={l}>
+                <p className="hint" style={{ margin: '8px 0 0', textTransform: 'capitalize' }}>{l}: {n}</p>
+                <div className="bar" style={{ width: `${Math.max(2, (n / most) * 100)}%` }} />
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="card">Welcome. Use the menu to open your pages.</div>
+      )}
     </>
   )
 }

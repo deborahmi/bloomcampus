@@ -1,0 +1,650 @@
+{
+ "groups": [
+  [
+   "Overview",
+   [
+    [
+     "stats",
+     "Statistics"
+    ]
+   ]
+  ],
+  [
+   "People",
+   [
+    [
+     "students",
+     "Students"
+    ],
+    [
+     "parents",
+     "Parents"
+    ],
+    [
+     "teach",
+     "Teachers"
+    ],
+    [
+     "acct",
+     "School Accountants"
+    ],
+    [
+     "admins",
+     "Admins"
+    ],
+    [
+     "adm",
+     "Admissions"
+    ],
+    [
+     "logins",
+     "Portal Logins"
+    ]
+   ]
+  ],
+  [
+   "Academics",
+   [
+    [
+     "rooms",
+     "Classrooms"
+    ],
+    [
+     "subj",
+     "Subjects"
+    ],
+    [
+     "terms",
+     "Academic Terms"
+    ],
+    [
+     "grade",
+     "Grading System"
+    ],
+    [
+     "tt",
+     "School Timetable",
+     "NEW"
+    ],
+    [
+     "notes",
+     "Lesson Notes",
+     "NEW"
+    ],
+    [
+     "hw",
+     "Homework"
+    ],
+    [
+     "cbt",
+     "Online Tests (CBT)"
+    ],
+    [
+     "scores",
+     "Scores"
+    ],
+    [
+     "report",
+     "Report Cards"
+    ],
+    [
+     "broad",
+     "Broadsheets"
+    ],
+    [
+     "promo",
+     "Promote Students"
+    ],
+    [
+     "subjects",
+     "Student Subjects"
+    ],
+    [
+     "reg",
+     "Verify Subject Registration"
+    ]
+   ]
+  ],
+  [
+   "Payments",
+   [
+    [
+     "inv",
+     "Invoice & Receipts"
+    ],
+    [
+     "paylog",
+     "Payment Log"
+    ],
+    [
+     "fees",
+     "Fees Clearance"
+    ],
+    [
+     "exp",
+     "Expenses & Payroll",
+     "NEW"
+    ],
+    [
+     "feestat",
+     "Fees Status"
+    ],
+    [
+     "bills",
+     "Bills & Fees"
+    ],
+    [
+     "frules",
+     "Fee Rules"
+    ],
+    [
+     "rbrand",
+     "Receipt Design"
+    ],
+    [
+     "pay",
+     "Payment Settings"
+    ],
+    [
+     "dmgr",
+     "Damage Reports"
+    ]
+   ]
+  ],
+  [
+   "Daily Activity",
+   [
+    [
+     "qr",
+     "QR LogBook"
+    ],
+    [
+     "daily",
+     "Daily Report"
+    ],
+    [
+     "notice",
+     "Portal Notices"
+    ],
+    [
+     "news",
+     "Newsletter"
+    ],
+    [
+     "idc",
+     "Make ID-Cards"
+    ]
+   ]
+  ],
+  [
+   "School Settings",
+   [
+    [
+     "profile",
+     "Edit School Profile"
+    ],
+    [
+     "docs",
+     "Letters & Documents"
+    ],
+    [
+     "billing",
+     "Plan & Billing"
+    ],
+    [
+     "pref",
+     "Preference"
+    ],
+    [
+     "onb",
+     "Onboarding/Migration"
+    ],
+    [
+     "bak",
+     "Database Backup"
+    ],
+    [
+     "mypf",
+     "My profile"
+    ],
+    [
+     "reset",
+     "Reset Password"
+    ],
+    [
+     "out",
+     "Logout"
+    ]
+   ]
+  ],
+  [
+   "Boarding",
+   [
+    [
+     "hostels",
+     "Hostels"
+    ],
+    [
+     "hroll",
+     "Roll call"
+    ],
+    [
+     "hclear",
+     "Boarding fee clearance"
+    ],
+    [
+     "hcheck",
+     "Check-in"
+    ],
+    [
+     "hroom",
+     "Rooms & bunks"
+    ],
+    [
+     "hexeat",
+     "Exeat passes"
+    ],
+    [
+     "hinc",
+     "Incidents & sick bay"
+    ],
+    [
+     "hmsg",
+     "Parent messages"
+    ],
+    [
+     "hdmg",
+     "Damage reports"
+    ]
+   ]
+  ]
+ ],
+ "extra": {
+  "teacher": [
+   "My work",
+   [
+    [
+     "mysub",
+     "My subjects"
+    ],
+    [
+     "myp",
+     "My profile"
+    ],
+    [
+     "tcl",
+     "Class status"
+    ],
+    [
+     "tdmg",
+     "Damage reports"
+    ]
+   ]
+  ],
+  "parent": [
+   "My family",
+   [
+    [
+     "myc",
+     "My child/children"
+    ],
+    [
+     "pay2",
+     "Pay fees"
+    ],
+    [
+     "nl",
+     "Newsletter"
+    ],
+    [
+     "mrc",
+     "Report cards"
+    ],
+    [
+     "pnotes",
+     "Lesson notes"
+    ]
+   ]
+  ],
+  "student": [
+   "My portal",
+   [
+    [
+     "stest",
+     "Take tests"
+    ],
+    [
+     "shw",
+     "Homework"
+    ],
+    [
+     "stt",
+     "My timetable"
+    ],
+    [
+     "srep",
+     "My report card"
+    ],
+    [
+     "sreg",
+     "Subject/stream registration"
+    ],
+    [
+     "snotes",
+     "Lesson notes"
+    ],
+    [
+     "mys",
+     "My profile"
+    ],
+    [
+     "pay2",
+     "Pay fees"
+    ],
+    [
+     "nl",
+     "Newsletter"
+    ],
+    [
+     "srcpt",
+     "Receipts"
+    ],
+    [
+     "sexeat",
+     "Exeat pass"
+    ],
+    [
+     "shmsg",
+     "Hostel messages"
+    ]
+   ]
+  ],
+  "accountant": [
+   "My account",
+   [
+    [
+     "mya",
+     "My profile"
+    ]
+   ]
+  ],
+  "house": [
+   "My hostel",
+   [
+    [
+     "hroll",
+     "Roll call"
+    ],
+    [
+     "hclear",
+     "Fee clearance"
+    ],
+    [
+     "hcheck",
+     "Check-in"
+    ],
+    [
+     "hroom",
+     "Rooms & bunks"
+    ],
+    [
+     "hexeat",
+     "Exeat passes"
+    ],
+    [
+     "hinc",
+     "Incidents & sick bay"
+    ],
+    [
+     "hmsg",
+     "Parent messages"
+    ],
+    [
+     "hdmg",
+     "Damage reports"
+    ],
+    [
+     "myp",
+     "My profile"
+    ]
+   ]
+  ]
+ },
+ "roles": {
+  "owner": {
+   "name": "Bloom Campus owner",
+   "ok": null,
+   "groups": [
+    [
+     "Platform",
+     [
+      [
+       "platform",
+       "Platform overview"
+      ],
+      [
+       "schools",
+       "Schools"
+      ],
+      [
+       "notice",
+       "Portal Notices"
+      ],
+      [
+       "themes",
+       "Website Theme"
+      ],
+      [
+       "webcms",
+       "Website Content"
+      ],
+      [
+       "spay",
+       "School Payments"
+      ],
+      [
+       "rbrand",
+       "Receipt Design"
+      ]
+     ]
+    ],
+    [
+     "Account",
+     [
+      [
+       "mypf",
+       "My profile"
+      ],
+      [
+       "out",
+       "Logout"
+      ]
+     ]
+    ]
+   ]
+  },
+  "admin": {
+   "name": "School admin (proprietor)",
+   "ok": "*",
+   "groups": null
+  },
+  "principal": {
+   "name": "Principal (secondary)",
+   "ok": [
+    "stats",
+    "students",
+    "teach",
+    "adm",
+    "rooms",
+    "subj",
+    "terms",
+    "grade",
+    "tt",
+    "notes",
+    "hw",
+    "cbt",
+    "scores",
+    "report",
+    "broad",
+    "promo",
+    "notice",
+    "qr",
+    "daily",
+    "idc",
+    "reset",
+    "out",
+    "subjects",
+    "reg",
+    "bills",
+    "feestat",
+    "news",
+    "logins",
+    "docs",
+    "mypf",
+    "parents",
+    "dmgr",
+    "hostels",
+    "hroll",
+    "hclear",
+    "hcheck",
+    "hroom",
+    "hexeat",
+    "hinc",
+    "hmsg"
+   ],
+   "groups": null
+  },
+  "headm": {
+   "name": "Head teacher (nursery & primary)",
+   "ok": [
+    "stats",
+    "students",
+    "teach",
+    "adm",
+    "rooms",
+    "subj",
+    "terms",
+    "grade",
+    "tt",
+    "notes",
+    "hw",
+    "cbt",
+    "scores",
+    "report",
+    "broad",
+    "promo",
+    "notice",
+    "qr",
+    "daily",
+    "idc",
+    "reset",
+    "out",
+    "subjects",
+    "bills",
+    "feestat",
+    "news",
+    "logins",
+    "docs",
+    "mypf",
+    "parents",
+    "dmgr"
+   ],
+   "groups": null
+  },
+  "teacher": {
+   "name": "Teacher",
+   "ok": [
+    "scores",
+    "notes",
+    "hw",
+    "cbt",
+    "qr",
+    "notice",
+    "reset",
+    "out",
+    "tt",
+    "subjects",
+    "students",
+    "reg",
+    "report"
+   ],
+   "groups": null
+  },
+  "student": {
+   "name": "Student (secondary)",
+   "ok": [
+    "notice",
+    "reset",
+    "out"
+   ],
+   "groups": null
+  },
+  "vp": {
+   "name": "Vice principal (secondary)",
+   "ok": [
+    "stats",
+    "students",
+    "teach",
+    "adm",
+    "rooms",
+    "subj",
+    "terms",
+    "grade",
+    "tt",
+    "notes",
+    "hw",
+    "cbt",
+    "scores",
+    "report",
+    "broad",
+    "promo",
+    "notice",
+    "qr",
+    "daily",
+    "idc",
+    "reset",
+    "out",
+    "bills",
+    "feestat",
+    "news",
+    "logins",
+    "docs",
+    "mypf",
+    "parents",
+    "dmgr",
+    "hostels",
+    "hroll",
+    "hclear",
+    "hcheck",
+    "hroom",
+    "hexeat",
+    "hinc",
+    "hmsg"
+   ],
+   "groups": null
+  },
+  "accountant": {
+   "name": "School accountant",
+   "ok": [
+    "feestat",
+    "reset",
+    "out",
+    "exp",
+    "inv",
+    "paylog",
+    "fees",
+    "dmgr"
+   ],
+   "groups": null
+  },
+  "house": {
+   "name": "House mistress / House master",
+   "ok": [
+    "notice",
+    "reset",
+    "out"
+   ],
+   "groups": null
+  }
+ }
+}

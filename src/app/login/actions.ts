@@ -20,15 +20,24 @@ export async function signInStudent(_prev: LoginState, formData: FormData): Prom
   const school = String(formData.get('school') ?? '').trim()
   const admissionNo = String(formData.get('admission_no') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  if (!school || !admissionNo || !password) return { error: 'Enter your school code, admission number and password.' }
+  if (!school || !admissionNo || !password) return { error: 'Pick your school from the list, then enter your admission number and password.' }
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email: studentLoginEmail(school, admissionNo), password })
   if (error) return { error: 'Those details do not match. Check them, or ask your school for help.' }
   redirect('/dashboard')
 }
 
+// The sign-in pop-up's school search. Only active schools are visible to visitors, and only their names.
+export async function findSchools(query: string): Promise<{ name: string; slug: string }[]> {
+  const q = query.trim().replace(/[%_,()]/g, '')
+  if (q.length < 5) return []
+  const supabase = await createClient()
+  const { data } = await supabase.from('schools').select('name, slug').ilike('name', `${q}%`).order('name').limit(8)
+  return data ?? []
+}
+
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/login')
+  redirect('/')
 }

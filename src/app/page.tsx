@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import data from './landing-data.json'
 import { PriceEstimate } from './price-estimate'
+import { LoginButton } from '@/components/login'
 import './landing.css'
+import './proto.css'
 
 const Cards = ({ items }: { items: { icon: string; title: string; text: string }[] }) => (
   <div className="lp-grid">
@@ -27,7 +29,7 @@ export default function Home() {
           <a href="#lp-price">Pricing</a>
           <a href="#lp-faq">FAQ</a>
         </nav>
-        <Link href="/login" className="btn g">Log in</Link>
+        <LoginButton />
       </header>
       <main>
         <section className="lp-hero">
@@ -37,7 +39,7 @@ export default function Home() {
               <p className="s">{hero.sub}</p>
               <div className="lp-cta">
                 <Link href="/register" className="btn">Create your school account</Link>
-                <Link href="/login" className="btn g">School log in</Link>
+                <LoginButton label="School log in" />
               </div>
               <div className="lp-chips">
                 {hero.chips.map((c) => (
@@ -136,7 +138,7 @@ export default function Home() {
           <h2>{banner.title}</h2>
           <p>{banner.text}</p>
           <Link href="/register" className="btn">Create your school account</Link>{' '}
-          <Link href="/login" className="btn line">Log in</Link>
+          <LoginButton className="btn line" />
         </section>
       </main>
       <footer className="lp-foot">

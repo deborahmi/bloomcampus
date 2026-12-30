@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { studentLoginEmail } from '@/lib/students'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 const orNull = (v: string) => v || null
@@ -64,12 +65,12 @@ export async function addClass(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const name = t(fd, 'name')
   const level = t(fd, 'level')
-  if (!name || !school.levels.includes(level)) back(slug, 'classes', 'Enter the class name and choose its level.')
+  if (!name || !school.levels.includes(level)) back(slug, 'rooms', 'Enter the class name and choose its level.')
   const { error } = await supabase.from('classrooms').insert({
     school_id: school.id, name, level, stream: orNull(t(fd, 'stream')),
     sort_order: Number(t(fd, 'sort_order')) || 0, class_teacher_id: orNull(t(fd, 'class_teacher_id')),
   })
-  back(slug, 'classes', why(error, 'A class with that name already exists.'))
+  back(slug, 'rooms', why(error, 'A class with that name already exists.'))
 }
 
 export async function updateClass(fd: FormData) {
@@ -81,7 +82,7 @@ export async function updateClass(fd: FormData) {
     .update({ class_teacher_id: orNull(t(fd, 'class_teacher_id')), second_teacher_id: orNull(t(fd, 'second_teacher_id')) })
     .eq('school_id', school.id)
     .eq('id', id)
-  back(slug, `classes/${id}`, why(error))
+  back(slug, `rooms/${id}`, why(error))
 }
 
 export async function deleteClass(fd: FormData) {
@@ -89,9 +90,9 @@ export async function deleteClass(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const id = t(fd, 'id')
   const { count } = await supabase.from('students').select('id', { count: 'exact', head: true }).eq('classroom_id', id)
-  if (count) back(slug, 'classes', 'This class still has students. Move them to another class first.')
+  if (count) back(slug, 'rooms', 'This class still has students. Move them to another class first.')
   const { error } = await supabase.from('classrooms').delete().eq('school_id', school.id).eq('id', id)
-  back(slug, 'classes', why(error))
+  back(slug, 'rooms', why(error))
 }
 
 export async function addClassSubject(fd: FormData) {
@@ -99,11 +100,11 @@ export async function addClassSubject(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const classroomId = t(fd, 'classroom_id')
   const subjectIds = fd.getAll('subject_id').map(String).filter(Boolean)
-  if (!subjectIds.length) back(slug, `classes/${classroomId}`, 'Tick at least one subject.')
+  if (!subjectIds.length) back(slug, `rooms/${classroomId}`, 'Tick at least one subject.')
   const { error } = await supabase.from('class_subjects').insert(
     subjectIds.map((subject_id) => ({ school_id: school.id, classroom_id: classroomId, subject_id, teacher_id: orNull(t(fd, 'teacher_id')) }))
   )
-  back(slug, `classes/${classroomId}`, why(error, 'One of those subjects is already in this class.'))
+  back(slug, `rooms/${classroomId}`, why(error, 'One of those subjects is already in this class.'))
 }
 
 export async function setSubjectTeacher(fd: FormData) {
@@ -114,14 +115,14 @@ export async function setSubjectTeacher(fd: FormData) {
     .update({ teacher_id: orNull(t(fd, 'teacher_id')) })
     .eq('school_id', school.id)
     .eq('id', t(fd, 'id'))
-  back(slug, `classes/${t(fd, 'classroom_id')}`, why(error))
+  back(slug, `rooms/${t(fd, 'classroom_id')}`, why(error))
 }
 
 export async function removeClassSubject(fd: FormData) {
   const slug = t(fd, 'slug')
   const { supabase, school } = await getSchool(slug)
   const id = t(fd, 'id')
-  const page = `classes/${t(fd, 'classroom_id')}`
+  const page = `rooms/${t(fd, 'classroom_id')}`
   const { count } = await supabase.from('scores').select('id', { count: 'exact', head: true }).eq('class_subject_id', id)
   if (count) back(slug, page, 'Scores have been entered for this subject in this class, so it cannot be removed.')
   const { error } = await supabase.from('class_subjects').delete().eq('school_id', school.id).eq('id', id)
@@ -133,9 +134,9 @@ export async function addSubjects(fd: FormData) {
   const slug = t(fd, 'slug')
   const { supabase, school } = await getSchool(slug)
   const names = [...new Set(t(fd, 'names').split(/[\n,]+/).map((n) => n.trim()).filter(Boolean))]
-  if (!names.length) back(slug, 'subjects', 'Type at least one subject.')
+  if (!names.length) back(slug, 'subj', 'Type at least one subject.')
   const { error } = await supabase.from('subjects').insert(names.map((name) => ({ school_id: school.id, name })))
-  back(slug, 'subjects', why(error, 'One of those subjects already exists. Nothing was added.'))
+  back(slug, 'subj', why(error, 'One of those subjects already exists. Nothing was added.'))
 }
 
 export async function setSubjectStatus(fd: FormData) {
@@ -143,7 +144,7 @@ export async function setSubjectStatus(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const status = t(fd, 'status') === 'inactive' ? 'inactive' : 'active'
   const { error } = await supabase.from('subjects').update({ status }).eq('school_id', school.id).eq('id', t(fd, 'id'))
-  back(slug, 'subjects', why(error))
+  back(slug, 'subj', why(error))
 }
 
 export async function deleteSubject(fd: FormData) {
@@ -151,9 +152,9 @@ export async function deleteSubject(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const id = t(fd, 'id')
   const { count } = await supabase.from('class_subjects').select('id', { count: 'exact', head: true }).eq('subject_id', id)
-  if (count) back(slug, 'subjects', 'This subject is taught in a class. Remove it from the class first, or switch it off instead.')
+  if (count) back(slug, 'subj', 'This subject is taught in a class. Remove it from the class first, or switch it off instead.')
   const { error } = await supabase.from('subjects').delete().eq('school_id', school.id).eq('id', id)
-  back(slug, 'subjects', why(error))
+  back(slug, 'subj', why(error))
 }
 
 // ---------- staff ----------
@@ -161,22 +162,24 @@ const STAFF_ROLES = ['principal', 'vice_principal', 'head_teacher', 'accountant'
 
 export async function addStaff(fd: FormData) {
   const slug = t(fd, 'slug')
+  const kind = ['teacher', 'accountant', 'admin'].includes(t(fd, 'kind')) ? t(fd, 'kind') : 'teacher'
+  const page = { teacher: 'teach', accountant: 'acct', admin: 'admins' }[kind]!
   const { supabase, school, canAdmin } = await getSchool(slug)
-  if (!canAdmin) back(slug, 'staff', 'Only the school admin can add staff.')
+  if (!canAdmin) back(slug, page, 'Only the school admin can add staff.')
   const surname = t(fd, 'surname')
   const firstName = t(fd, 'first_name')
   const email = t(fd, 'email').toLowerCase()
   const password = String(fd.get('password') ?? '')
   const roles = fd.getAll('roles').map(String).filter((r) => STAFF_ROLES.includes(r))
   const section = ['all', 'nursery_primary', 'secondary'].includes(t(fd, 'section')) ? t(fd, 'section') : 'all'
-  if (!surname || !firstName) back(slug, 'staff', 'Enter the surname and first name.')
+  if (!surname || !firstName) back(slug, page, 'Enter the surname and first name.')
   if (roles.length && (!email || password.length < 8)) {
-    back(slug, 'staff', 'To give someone a role they need a sign-in: enter their email and a starting password of 8 characters or more.')
+    back(slug, page, 'To give someone a role they need a sign-in: enter their email and a starting password of 8 characters or more.')
   }
-  if (password && password.length < 8) back(slug, 'staff', 'The starting password must be at least 8 characters.')
+  if (password && password.length < 8) back(slug, page, 'The starting password must be at least 8 characters.')
   if (roles.includes('principal')) {
     const { count } = await supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('school_id', school.id).eq('role', 'principal').eq('status', 'active')
-    if (count) back(slug, 'staff', 'This school already has a principal. A school has one principal and any number of vice principals.')
+    if (count) back(slug, page, 'This school already has a principal. A school has one principal and any number of vice principals.')
   }
 
   let userId: string | null = null
@@ -185,11 +188,11 @@ export async function addStaff(fd: FormData) {
     try {
       admin = createAdminClient()
     } catch {
-      back(slug, 'staff', 'Sign-ins cannot be created yet: the server is missing its secret key.')
+      back(slug, page, 'Sign-ins cannot be created yet: the server is missing its secret key.')
     }
     const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
     if (error || !data.user) {
-      back(slug, 'staff', /already/i.test(error?.message ?? '') ? 'An account with that email already exists.' : 'The sign-in could not be created. Please try again.')
+      back(slug, page, /already/i.test(error?.message ?? '') ? 'An account with that email already exists.' : 'The sign-in could not be created. Please try again.')
     }
     userId = data.user.id
   }
@@ -199,7 +202,7 @@ export async function addStaff(fd: FormData) {
     .insert({
       school_id: school.id, user_id: userId, title: orNull(t(fd, 'title')), surname, first_name: firstName,
       phone: orNull(t(fd, 'phone')), email: orNull(email), address: orNull(t(fd, 'address')),
-      position: t(fd, 'position') || 'Teacher', section,
+      position: t(fd, 'position') || 'Teacher', section, kind,
     })
     .select('id')
     .single()
@@ -220,9 +223,9 @@ export async function addStaff(fd: FormData) {
     // Undo everything so no half-made staff record or unused sign-in is left behind.
     if (staff) await supabase.from('staff').delete().eq('id', staff.id)
     if (userId && admin) await admin.auth.admin.deleteUser(userId)
-    back(slug, 'staff', why(failed))
+    back(slug, page, why(failed))
   }
-  back(slug, 'staff')
+  back(slug, page)
 }
 
 export async function setStaffStatus(fd: FormData) {
@@ -232,5 +235,133 @@ export async function setStaffStatus(fd: FormData) {
   const { data: row, error } = await supabase.from('staff').update({ status }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('user_id').maybeSingle()
   // Switching a person off also switches off their roles, so they can no longer open the school.
   if (!error && row?.user_id) await supabase.from('memberships').update({ status }).eq('school_id', school.id).eq('user_id', row.user_id).neq('role', 'admin')
-  back(slug, 'staff', why(error))
+  back(slug, ['teach', 'acct', 'admins'].includes(t(fd, 'page')) ? t(fd, 'page') : 'teach', why(error))
+}
+
+// ---------- school profile (what the public portfolio shows) ----------
+export async function saveProfile(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const name = t(fd, 'name')
+  if (!name) back(slug, 'profile', 'Enter the school name.')
+  const colour = (k: string, d: string) => (/^#[0-9a-f]{6}$/i.test(t(fd, k)) ? t(fd, k) : d)
+  const profile = {
+    tag: t(fd, 'tag'), c1: colour('c1', '#7a1f3d'), c2: colour('c2', '#f0b429'), mis: t(fd, 'mis'), vis: t(fd, 'vis'), val: t(fd, 'val'),
+    loc: t(fd, 'loc'), phone: t(fd, 'phone'), email: t(fd, 'email'), boardTxt: t(fd, 'boardTxt'),
+    admS: fd.get('admS') === 'on', admF: fd.get('admF') === 'on', d1: t(fd, 'd1'), d2: t(fd, 'd2'), ex: t(fd, 'ex'), iv: t(fd, 'iv'),
+  }
+  const { error, data } = await supabase.from('schools').update({ name, profile }).eq('id', school.id).select('id')
+  if (!error && !data?.length) back(slug, 'profile', 'Only the school admin can change the school profile.')
+  back(slug, 'profile', why(error))
+}
+
+// ---------- students and parents ----------
+function studentFields(fd: FormData) {
+  return {
+    admission_no: t(fd, 'admission_no'), surname: t(fd, 'surname'), first_name: t(fd, 'first_name'), other_name: orNull(t(fd, 'other_name')),
+    gender: t(fd, 'gender') === 'Male' ? 'Male' : 'Female', date_of_birth: orNull(t(fd, 'date_of_birth')), classroom_id: t(fd, 'classroom_id'),
+    residence: t(fd, 'residence') === 'boarding' ? 'boarding' : 'day', status: t(fd, 'status') === 'inactive' ? 'inactive' : 'active', address: orNull(t(fd, 'address')),
+  }
+}
+
+export async function saveStudent(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const id = t(fd, 'id')
+  const page = id ? `students/${id}` : 'students'
+  const { supabase, school, canManage } = await getSchool(slug)
+  if (!canManage) back(slug, 'students', 'You do not have permission to do that.')
+  const fields = studentFields(fd)
+  if (!fields.admission_no || !fields.surname || !fields.first_name) back(slug, page, 'Enter the admission number, surname and first name.')
+  if (!fields.classroom_id) back(slug, page, 'Choose a class. Add classrooms first if there are none.')
+  let parentId = t(fd, 'parent_id')
+  let madeParent = false
+  if (!parentId) {
+    const name = t(fd, 'parent_name')
+    if (!name) back(slug, page, 'Choose a parent or guardian, or type a new one.')
+    const { data: parent, error } = await supabase.from('parents').insert({ school_id: school.id, name, phone: orNull(t(fd, 'parent_phone')) }).select('id').single()
+    if (error || !parent) back(slug, page, why(error))
+    parentId = parent.id
+    madeParent = true
+  }
+  const password = String(fd.get('password') ?? '')
+  if (password && password.length < 8) back(slug, page, 'The portal password must be at least 8 characters.')
+
+  if (id) {
+    const { error } = await supabase.from('students').update({ ...fields, parent_id: parentId }).eq('school_id', school.id).eq('id', id)
+    if (error) back(slug, page, why(error, 'Another student already has that admission number.'))
+  } else {
+    const { data: made, error } = await supabase.from('students').insert({ ...fields, school_id: school.id, parent_id: parentId }).select('id').single()
+    if (error || !made) {
+      if (madeParent) await supabase.from('parents').delete().eq('id', parentId)
+      back(slug, page, why(error, 'Another student already has that admission number.'))
+    }
+    if (password) {
+      const problem = await makeStudentLogin(school.id, slug, made.id, fields.admission_no, password)
+      if (problem) back(slug, 'students', `The student was saved, but the portal sign-in could not be created: ${problem}`)
+    }
+  }
+  if (id && password) {
+    const problem = await makeStudentLogin(school.id, slug, id, fields.admission_no, password)
+    if (problem) back(slug, page, `The details were saved, but the portal sign-in could not be set: ${problem}`)
+  }
+  back(slug, 'students')
+}
+
+// Creates the student's sign-in, or sets a new password if they already have one.
+async function makeStudentLogin(schoolId: string, slug: string, studentId: string, admissionNo: string, password: string) {
+  let admin
+  try {
+    admin = createAdminClient()
+  } catch {
+    return 'the server is missing its secret key.'
+  }
+  const { data: student } = await admin.from('students').select('user_id').eq('id', studentId).eq('school_id', schoolId).single()
+  if (student?.user_id) {
+    const { error } = await admin.auth.admin.updateUserById(student.user_id, { password })
+    return error ? error.message : null
+  }
+  const { data, error } = await admin.auth.admin.createUser({ email: studentLoginEmail(slug, admissionNo), password, email_confirm: true })
+  if (error || !data.user) return error?.message ?? 'unknown error.'
+  const link = await admin.from('students').update({ user_id: data.user.id }).eq('id', studentId)
+  const member = link.error ? link : await admin.from('memberships').insert({ school_id: schoolId, user_id: data.user.id, role: 'student' })
+  if (member.error) {
+    await admin.auth.admin.deleteUser(data.user.id)
+    return 'it could not be linked to the student.'
+  }
+  return null
+}
+
+export async function deleteStudent(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const id = t(fd, 'id')
+  for (const table of ['scores', 'payments', 'report_cards'] as const) {
+    const { count } = await supabase.from(table).select('id', { count: 'exact', head: true }).eq('student_id', id)
+    if (count) back(slug, 'students', 'This student has scores, payments or report cards. Set them to Inactive instead of deleting.')
+  }
+  const { data: row } = await supabase.from('students').select('user_id').eq('school_id', school.id).eq('id', id).maybeSingle()
+  const { error, data } = await supabase.from('students').delete().eq('school_id', school.id).eq('id', id).select('id')
+  if (!error && data?.length && row?.user_id) {
+    try { await createAdminClient().auth.admin.deleteUser(row.user_id) } catch { /* the record is gone; an unused sign-in is harmless */ }
+  }
+  back(slug, 'students', why(error))
+}
+
+export async function addParent(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const name = t(fd, 'name')
+  if (!name) back(slug, 'parents', 'Enter the parent’s name.')
+  const { error } = await supabase.from('parents').insert({ school_id: school.id, name, phone: orNull(t(fd, 'phone')), email: orNull(t(fd, 'email')) })
+  back(slug, 'parents', why(error))
+}
+
+export async function deleteParent(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const id = t(fd, 'id')
+  const { count } = await supabase.from('students').select('id', { count: 'exact', head: true }).eq('parent_id', id)
+  if (count) back(slug, 'parents', 'This parent still has children on the list. Move the children to another parent first.')
+  const { error } = await supabase.from('parents').delete().eq('school_id', school.id).eq('id', id)
+  back(slug, 'parents', why(error))
 }
