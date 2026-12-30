@@ -1,0 +1,571 @@
+{
+  "hero": {
+    "title": "Run your whole school from one place",
+    "sub": "Admissions, fees, scores, report cards, attendance and parent communication, built for Nigerian nursery, primary and secondary schools.",
+    "chips": [
+      "Free to register",
+      "Pay per student per term",
+      "Paystack payments",
+      "Nursery to SS 3",
+      "Website and app"
+    ],
+    "mock": {
+      "title": "Sample: Fees this term",
+      "rows": [
+        [
+          "Tuition",
+          "₦80,000"
+        ],
+        [
+          "Textbooks (optional)",
+          "₦25,000"
+        ],
+        [
+          "Paid so far",
+          "₦40,000"
+        ]
+      ],
+      "hint": "Pay a quarter, half or the full amount, by Paystack or bank transfer.",
+      "ok": "Receipt sent ✓"
+    }
+  },
+  "features": {
+    "title": "Everything a school needs",
+    "sub": "One system for the office, the classroom and the parents.",
+    "items": [
+      {
+        "icon": "🏫",
+        "title": "School website and admissions",
+        "text": "Every school gets its own page with dates, location and an online application form. Approved students join the school list automatically."
+      },
+      {
+        "icon": "💳",
+        "title": "Fees and Paystack payments",
+        "text": "Termly bills with optional items, part payments, quarter payments, bank-transfer checks and receipts."
+      },
+      {
+        "icon": "📝",
+        "title": "Scores and report cards",
+        "text": "Grading per subject, comments, attendance, passport photos, a cumulative third-term card, and one-click download by class."
+      },
+      {
+        "icon": "💻",
+        "title": "CBT tests",
+        "text": "Teachers build timed tests with marks per question. The score is saved as the first CA."
+      },
+      {
+        "icon": "📲",
+        "title": "QR logbook",
+        "text": "A time book for teachers and daily attendance for students and pupils."
+      },
+      {
+        "icon": "📚",
+        "title": "Lesson notes",
+        "text": "Notes in folders by subject, class and week, with diagrams. Parents and students see them once the school verifies them."
+      },
+      {
+        "icon": "🗓",
+        "title": "Timetable",
+        "text": "A real weekly grid, shorter Fridays and a review that finds clashes."
+      },
+      {
+        "icon": "👥",
+        "title": "Staff and payroll",
+        "text": "Staff profiles, salaries checked by the admin before payment, and editable appointment letters and codes of conduct."
+      },
+      {
+        "icon": "🪪",
+        "title": "ID cards, notices, newsletters",
+        "text": "Front-and-back ID cards, class notices, and newsletters to parents."
+      },
+      {
+        "icon": "🏠",
+        "title": "Day and boarding",
+        "text": "Hostels, rooms and bunks, a house master or mistress portal, roll call, exeat passes, sick bay and damage reports."
+      },
+      {
+        "icon": "🧾",
+        "title": "Receipts and fee rules",
+        "text": "Receipts students save as a picture or PDF, a real payment log, and rules that open services as fees are paid."
+      },
+      {
+        "icon": "📥",
+        "title": "Move in from Excel",
+        "text": "Bring in students, pupils, parents, teachers and scores from Excel, and export any list back out."
+      }
+    ]
+  },
+  "roles": {
+    "title": "A portal for every person",
+    "sub": "Everyone signs in and sees only what is theirs.",
+    "items": [
+      {
+        "icon": "🧑‍💼",
+        "title": "School admin",
+        "text": "The proprietor. Runs the whole school: classes, fees, staff, letters and billing."
+      },
+      {
+        "icon": "🎓",
+        "title": "Principal, vice principals and head teacher",
+        "text": "The principal and vice principals look after secondary, the head teacher nursery and primary. Each sees only their own section."
+      },
+      {
+        "icon": "👩‍🏫",
+        "title": "Teachers",
+        "text": "Notes, homework, tests, scores, comments and attendance for their own class."
+      },
+      {
+        "icon": "🧒",
+        "title": "Students, pupils and their parents",
+        "text": "One login for the whole family: report cards, fees and payments, newsletters, notes, homework and tests."
+      },
+      {
+        "icon": "💼",
+        "title": "Accountant",
+        "text": "See who has paid and who owes, validate transfers and prepare payroll."
+      },
+      {
+        "icon": "🏠",
+        "title": "House master or mistress",
+        "text": "Roll call, check-in, rooms and bunks, exeat passes and the sick bay for their own hostel."
+      }
+    ]
+  },
+  "steps": {
+    "title": "Start in three steps",
+    "sub": "Most schools are ready within a day.",
+    "items": [
+      {
+        "n": "1",
+        "title": "Register for free",
+        "text": "Add your school, levels and admin details."
+      },
+      {
+        "n": "2",
+        "title": "Set up your school",
+        "text": "Classes, subjects, fees, grading and letters."
+      },
+      {
+        "n": "3",
+        "title": "Invite everyone",
+        "text": "Staff sign in with their own details. Students, pupils and their parents share the student’s login."
+      }
+    ]
+  },
+  "pricing": {
+    "title": "Simple pricing",
+    "sub": "Registration is free. You pay per student per term. A term is 124 days.",
+    "plans": [
+      {
+        "name": "Basic",
+        "price": 300,
+        "per": "per student per term",
+        "items": [
+          {
+            "text": "Student and pupil records, classes, subjects and promotion",
+            "on": true
+          },
+          {
+            "text": "Scores, grading, report cards and broadsheets",
+            "on": true
+          },
+          {
+            "text": "Score locking: teachers cannot change scores after submitting",
+            "on": true
+          },
+          {
+            "text": "Portals for staff and students (parents use their child’s login)",
+            "on": true
+          },
+          {
+            "text": "School website with a map and online admissions",
+            "on": true
+          },
+          {
+            "text": "Timetable with period times and breaks, for staff and students",
+            "on": true
+          },
+          {
+            "text": "Homework, notices and notifications",
+            "on": true
+          },
+          {
+            "text": "Bring your records in from Excel, and export lists to Excel",
+            "on": true
+          },
+          {
+            "text": "Fees: bills, who paid each bill, invoices, cash payments and receipts",
+            "on": true
+          },
+          {
+            "text": "Day and boarding students, each with their own fees",
+            "on": true
+          },
+          {
+            "text": "Expenses record",
+            "on": true
+          },
+          {
+            "text": "Admission and staff letters from ready templates",
+            "on": true
+          },
+          {
+            "text": "Online payments: Paystack and bank transfer, checked by the accountant",
+            "on": false
+          },
+          {
+            "text": "Payment log with filters and export",
+            "on": false
+          },
+          {
+            "text": "Receipts students save as a picture or PDF, walk-in receipts, cancelling mistakes",
+            "on": false
+          },
+          {
+            "text": "Fee rules: what each share of fees paid unlocks",
+            "on": false
+          },
+          {
+            "text": "CBT online tests",
+            "on": false
+          },
+          {
+            "text": "QR logbook: staff time book and attendance",
+            "on": false
+          },
+          {
+            "text": "Lesson notes with diagrams",
+            "on": false
+          },
+          {
+            "text": "Newsletters, also to day or boarding parents only",
+            "on": false
+          },
+          {
+            "text": "Write your own letters and documents",
+            "on": false
+          },
+          {
+            "text": "Payroll with admin verification",
+            "on": false
+          },
+          {
+            "text": "ID cards (front and back)",
+            "on": false
+          },
+          {
+            "text": "Bulk report-card ZIP/print by class",
+            "on": false
+          },
+          {
+            "text": "Portal login monitoring",
+            "on": false
+          },
+          {
+            "text": "Boarding suite: hostels, rooms and bunks, house master/mistress portal, roll call, check-in, exeat passes, sick bay, parent messages",
+            "on": false
+          },
+          {
+            "text": "Damage reports with accountant review and billing",
+            "on": false
+          },
+          {
+            "text": "Class teacher view of exam clearance and exeat (no amounts)",
+            "on": false
+          },
+          {
+            "text": "Receipt design with your own branding",
+            "on": false
+          }
+        ],
+        "support": "Email"
+      },
+      {
+        "name": "Standard",
+        "price": 600,
+        "per": "per student per term",
+        "items": [
+          {
+            "text": "Student and pupil records, classes, subjects and promotion",
+            "on": true
+          },
+          {
+            "text": "Scores, grading, report cards and broadsheets",
+            "on": true
+          },
+          {
+            "text": "Score locking: teachers cannot change scores after submitting",
+            "on": true
+          },
+          {
+            "text": "Portals for staff and students (parents use their child’s login)",
+            "on": true
+          },
+          {
+            "text": "School website with a map and online admissions",
+            "on": true
+          },
+          {
+            "text": "Timetable with period times and breaks, for staff and students",
+            "on": true
+          },
+          {
+            "text": "Homework, notices and notifications",
+            "on": true
+          },
+          {
+            "text": "Bring your records in from Excel, and export lists to Excel",
+            "on": true
+          },
+          {
+            "text": "Fees: bills, who paid each bill, invoices, cash payments and receipts",
+            "on": true
+          },
+          {
+            "text": "Day and boarding students, each with their own fees",
+            "on": true
+          },
+          {
+            "text": "Expenses record",
+            "on": true
+          },
+          {
+            "text": "Admission and staff letters from ready templates",
+            "on": true
+          },
+          {
+            "text": "Online payments: Paystack and bank transfer, checked by the accountant",
+            "on": true
+          },
+          {
+            "text": "Payment log with filters and export",
+            "on": true
+          },
+          {
+            "text": "Receipts students save as a picture or PDF, walk-in receipts, cancelling mistakes",
+            "on": true
+          },
+          {
+            "text": "Fee rules: what each share of fees paid unlocks",
+            "on": true
+          },
+          {
+            "text": "CBT online tests",
+            "on": true
+          },
+          {
+            "text": "QR logbook: staff time book and attendance",
+            "on": true
+          },
+          {
+            "text": "Lesson notes with diagrams",
+            "on": true
+          },
+          {
+            "text": "Newsletters, also to day or boarding parents only",
+            "on": true
+          },
+          {
+            "text": "Write your own letters and documents",
+            "on": true
+          },
+          {
+            "text": "Payroll with admin verification",
+            "on": false
+          },
+          {
+            "text": "ID cards (front and back)",
+            "on": false
+          },
+          {
+            "text": "Bulk report-card ZIP/print by class",
+            "on": false
+          },
+          {
+            "text": "Portal login monitoring",
+            "on": false
+          },
+          {
+            "text": "Boarding suite: hostels, rooms and bunks, house master/mistress portal, roll call, check-in, exeat passes, sick bay, parent messages",
+            "on": false
+          },
+          {
+            "text": "Damage reports with accountant review and billing",
+            "on": false
+          },
+          {
+            "text": "Class teacher view of exam clearance and exeat (no amounts)",
+            "on": false
+          },
+          {
+            "text": "Receipt design with your own branding",
+            "on": false
+          }
+        ],
+        "support": "Priority chat"
+      },
+      {
+        "name": "Premium",
+        "price": 1000,
+        "per": "per student per term",
+        "items": [
+          {
+            "text": "Student and pupil records, classes, subjects and promotion",
+            "on": true
+          },
+          {
+            "text": "Scores, grading, report cards and broadsheets",
+            "on": true
+          },
+          {
+            "text": "Score locking: teachers cannot change scores after submitting",
+            "on": true
+          },
+          {
+            "text": "Portals for staff and students (parents use their child’s login)",
+            "on": true
+          },
+          {
+            "text": "School website with a map and online admissions",
+            "on": true
+          },
+          {
+            "text": "Timetable with period times and breaks, for staff and students",
+            "on": true
+          },
+          {
+            "text": "Homework, notices and notifications",
+            "on": true
+          },
+          {
+            "text": "Bring your records in from Excel, and export lists to Excel",
+            "on": true
+          },
+          {
+            "text": "Fees: bills, who paid each bill, invoices, cash payments and receipts",
+            "on": true
+          },
+          {
+            "text": "Day and boarding students, each with their own fees",
+            "on": true
+          },
+          {
+            "text": "Expenses record",
+            "on": true
+          },
+          {
+            "text": "Admission and staff letters from ready templates",
+            "on": true
+          },
+          {
+            "text": "Online payments: Paystack and bank transfer, checked by the accountant",
+            "on": true
+          },
+          {
+            "text": "Payment log with filters and export",
+            "on": true
+          },
+          {
+            "text": "Receipts students save as a picture or PDF, walk-in receipts, cancelling mistakes",
+            "on": true
+          },
+          {
+            "text": "Fee rules: what each share of fees paid unlocks",
+            "on": true
+          },
+          {
+            "text": "CBT online tests",
+            "on": true
+          },
+          {
+            "text": "QR logbook: staff time book and attendance",
+            "on": true
+          },
+          {
+            "text": "Lesson notes with diagrams",
+            "on": true
+          },
+          {
+            "text": "Newsletters, also to day or boarding parents only",
+            "on": true
+          },
+          {
+            "text": "Write your own letters and documents",
+            "on": true
+          },
+          {
+            "text": "Payroll with admin verification",
+            "on": true
+          },
+          {
+            "text": "ID cards (front and back)",
+            "on": true
+          },
+          {
+            "text": "Bulk report-card ZIP/print by class",
+            "on": true
+          },
+          {
+            "text": "Portal login monitoring",
+            "on": true
+          },
+          {
+            "text": "Boarding suite: hostels, rooms and bunks, house master/mistress portal, roll call, check-in, exeat passes, sick bay, parent messages",
+            "on": true
+          },
+          {
+            "text": "Damage reports with accountant review and billing",
+            "on": true
+          },
+          {
+            "text": "Class teacher view of exam clearance and exeat (no amounts)",
+            "on": true
+          },
+          {
+            "text": "Receipt design with your own branding",
+            "on": true
+          }
+        ],
+        "support": "Dedicated manager"
+      }
+    ]
+  },
+  "faq": {
+    "title": "Questions",
+    "sub": "",
+    "items": [
+      {
+        "q": "Is it really free to register?",
+        "a": "Yes. Creating a school account costs nothing. You pay per student per term, and a term is 124 days."
+      },
+      {
+        "q": "What counts as a student?",
+        "a": "Every active student or pupil on your school’s list for the term."
+      },
+      {
+        "q": "Can one account run nursery, primary and secondary?",
+        "a": "Yes. The head teacher sees nursery and primary, the principal and vice principal see secondary, and the school admin can see both together or separately."
+      },
+      {
+        "q": "How do parents pay fees?",
+        "a": "Through Paystack or by bank transfer. A transfer is checked by the accountant before it is applied. Cash paid at the school office is recorded by the accountant, and parents see it when they sign in with their child’s login."
+      },
+      {
+        "q": "How do students and parents log in?",
+        "a": "Students and pupils sign in with their school code, their admission number and a password the school gives them. Parents do not need a separate account: they sign in with their child’s login to see fees, report cards and notices."
+      },
+      {
+        "q": "Can we change plans later?",
+        "a": "Yes, from Plan & Billing at any time. Features outside your plan show a lock until you upgrade."
+      },
+      {
+        "q": "Do you support Nigerian school structures?",
+        "a": "Yes: Nursery, Primary, JSS and SS, streams (Science, Commercial, Art), three terms a year, Naira and the usual A+ to F grading."
+      }
+    ]
+  },
+  "banner": {
+    "title": "Ready to bring your school online?",
+    "text": "Registration is free. No card needed."
+  }
+}

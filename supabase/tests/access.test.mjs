@@ -1,0 +1,76 @@
+// Runs the migration in a real Postgres engine (PGlite) and checks who can see and change what.
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync, readdirSync } from 'node:fs'
+const db = new PGlite()
+await db.exec(`
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth; create table auth.users (id uuid primary key, email text);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated; grant usage on schema public to anon, authenticated;`)
+for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync('supabase/migrations/' + f, 'utf8'))
+const U = n => `00000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`
+const [adminA, teachA, teachA2, acctA, studA, adminB, owner] = [1, 2, 3, 4, 5, 6, 7].map(U)
+await db.exec(`
+  insert into auth.users (id) values ${[1, 2, 3, 4, 5, 6, 7].map(n => `('${U(n)}')`).join(',')};
+  insert into private.platform_owners values ('${owner}');
+  insert into public.schools (id, name, slug, status) values ('${U(11)}','School A','school-a','active'), ('${U(12)}','School B','school-b','active');
+  insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${adminA}','admin'),('${U(11)}','${teachA}','teacher'),('${U(11)}','${teachA2}','teacher'),('${U(11)}','${acctA}','accountant'),('${U(11)}','${studA}','student'),('${U(12)}','${adminB}','admin');
+  insert into public.terms (id, school_id, session_year, term_no, starts_on, ends_on, is_current) values ('${U(21)}','${U(11)}',2026,1,'2026-09-14','2026-12-18',true), ('${U(22)}','${U(12)}',2026,1,'2026-09-14','2026-12-18',true);
+  insert into public.staff (id, school_id, user_id, surname, first_name) values ('${U(31)}','${U(11)}','${teachA}','Obi','Sam'), ('${U(32)}','${U(11)}','${teachA2}','Eze','Grace');
+  insert into public.staff_pay (staff_id, school_id, salary) values ('${U(31)}','${U(11)}',160000), ('${U(32)}','${U(11)}',300000);
+  insert into public.classrooms (id, school_id, name, level) values ('${U(41)}','${U(11)}','JSS 2','secondary'), ('${U(42)}','${U(12)}','JSS 2','secondary');
+  insert into public.subjects (id, school_id, name) values ('${U(51)}','${U(11)}','Mathematics'), ('${U(52)}','${U(11)}','English');
+  insert into public.class_subjects (id, school_id, classroom_id, subject_id, teacher_id) values ('${U(61)}','${U(11)}','${U(41)}','${U(51)}','${U(31)}'), ('${U(62)}','${U(11)}','${U(41)}','${U(52)}','${U(32)}');
+  insert into public.parents (id, school_id, name) values ('${U(71)}','${U(11)}','Mrs Eze'), ('${U(72)}','${U(12)}','Mr B');
+  insert into public.students (id, school_id, user_id, admission_no, surname, first_name, gender, classroom_id, parent_id) values
+    ('${U(81)}','${U(11)}','${studA}','20001','Eze','Chidi','Male','${U(41)}','${U(71)}'), ('${U(82)}','${U(11)}',null,'20002','Bello','Amina','Female','${U(41)}','${U(71)}'), ('${U(83)}','${U(12)}',null,'20001','Other','School','Male','${U(42)}','${U(72)}');
+  insert into public.payments (id, school_id, student_id, amount, method) values ('${U(91)}','${U(11)}','${U(81)}',80000,'cash'), ('${U(92)}','${U(11)}','${U(82)}',40000,'cash');`)
+let fail = 0
+const as = async (who, sql, role = 'authenticated') => {
+  await db.exec(`begin; set local role ${role}; select set_config('request.jwt.claim.sub', '${who || ''}', true);`)
+  try { const r = await db.query(sql); await db.exec('rollback'); return { rows: r.rows, n: r.affectedRows ?? r.rows.length } }
+  catch (e) { await db.exec('rollback'); return { err: e.message } }
+}
+const check = (name, ok, got) => { if (!ok) fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + JSON.stringify(got))) }
+let r
+r = await as(adminA, 'select surname from public.students'); check('admin A sees only school A students', r.rows?.length === 2, r)
+r = await as(adminB, 'select name from public.schools'); check('admin B sees only school B', r.rows?.length === 1 && r.rows[0].name === 'School B', r)
+r = await as(adminB, `select * from public.students where school_id = '${U(11)}'`); check('admin B cannot read school A students', r.rows?.length === 0, r)
+r = await as(adminA, `insert into public.students (school_id, admission_no, surname, first_name, gender, classroom_id, parent_id) values ('${U(12)}','X','a','b','Male','${U(42)}','${U(72)}')`); check('admin A cannot add a student to school B', !!r.err, r)
+r = await as(adminA, `insert into public.students (school_id, admission_no, surname, first_name, gender, classroom_id, parent_id) values ('${U(11)}','X','a','b','Male','${U(42)}','${U(71)}')`); check('a student cannot be put in another school\'s class', !!r.err, r)
+r = await as(teachA, 'select * from public.staff'); check('teacher sees the staff list', r.rows?.length === 2, r)
+r = await as(teachA, 'select salary from public.staff_pay'); check('teacher sees only their own pay', r.rows?.length === 1 && +r.rows[0].salary === 160000, r)
+r = await as(acctA, 'select * from public.staff_pay'); check('accountant sees all pay', r.rows?.length === 2, r)
+r = await as(studA, 'select first_name from public.students'); check('student sees only their own record', r.rows?.length === 1 && r.rows[0].first_name === 'Chidi', r)
+r = await as(studA, 'select * from public.staff'); check('student cannot read staff', r.rows?.length === 0, r)
+r = await as(studA, 'select * from public.payments'); check('student sees only their own payments', r.rows?.length === 1, r)
+r = await as(studA, 'select * from public.scores'); check('student cannot read the scores table', r.rows?.length === 0, r)
+r = await as(adminA, `update public.schools set plan = 'premium' where id = '${U(11)}'`); check('school admin cannot change the plan', /permission denied/.test(r.err || ''), r)
+r = await as(adminA, `update public.schools set name = 'School A2' where id = '${U(11)}'`); check('school admin can rename the school', r.n === 1, r)
+r = await as(teachA, `update public.schools set name = 'Hacked' where id = '${U(11)}'`); check('teacher cannot rename the school', r.n === 0, r)
+const ins = (cs) => `insert into public.scores (school_id, term_id, student_id, class_subject_id, ca, exam) values ('${U(11)}','${U(21)}','${U(81)}','${cs}',20,50)`
+r = await as(teachA, ins(U(61))); check('teacher can score their own subject', !r.err, r)
+r = await as(teachA, ins(U(62))); check('teacher cannot score another teacher\'s subject', !!r.err, r)
+r = await as(acctA, ins(U(61))); check('accountant cannot enter scores', !!r.err, r)
+await db.exec(`insert into public.score_locks (term_id, class_subject_id, school_id) values ('${U(21)}','${U(61)}','${U(11)}')`)
+r = await as(teachA, ins(U(61))); check('submitted scores are locked', !!r.err, r)
+r = await as(adminA, ins(U(61))); check('locked scores stay locked for the admin until reopened', !!r.err, r)
+r = await as(teachA, `insert into public.payments (school_id, student_id, amount, method) values ('${U(11)}','${U(81)}',1000,'cash')`); check('teacher cannot record a payment', !!r.err, r)
+r = await as(acctA, `insert into public.payments (school_id, student_id, amount, method) values ('${U(11)}','${U(81)}',1000,'cash')`); check('accountant can record a payment', !r.err, r)
+r = await as(owner, 'select * from public.schools'); check('platform owner sees every school', r.rows?.length === 2, r)
+r = await as('', 'select * from public.schools', 'anon'); check('signed-out visitors get nothing', /permission denied/.test(r.err || ''), r)
+r = await as(U(99), 'select * from public.students'); check('a signed-in stranger sees nothing', r.rows?.length === 0, r)
+r = await as(owner, 'select public.is_platform_owner() as o'); check('owner check says yes for the owner', r.rows?.[0]?.o === true, r)
+r = await as(adminA, 'select public.is_platform_owner() as o'); check('owner check says no for a school admin', r.rows?.[0]?.o === false, r)
+r = await as(adminA, `update public.schools set plan = 'premium' where id = '${U(11)}'`); check('school admin cannot change the plan', !!r.err, r)
+r = await as(adminA, `insert into public.schools (name, slug) values ('x','x')`); check('school admin cannot create a school', !!r.err, r)
+r = await as(adminA, `insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${teachA}','principal')`); check('admin can appoint a principal', !r.err, r)
+await db.exec(`insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${teachA}','principal')`)
+r = await as(adminA, `insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${teachA2}','principal')`); check('a school cannot have two principals', !!r.err, r)
+r = await as(adminA, `insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${teachA2}','vice_principal')`); check('a school can have vice principals', !r.err, r)
+await db.exec(`update public.schools set status = 'suspended' where id = '${U(11)}'`)
+r = await as(adminA, 'select * from public.students'); check('a suspended school is locked for its admin', r.rows?.length === 0, r)
+r = await as(teachA, 'select * from public.schools'); check('a suspended school is hidden from its staff', r.rows?.length === 0, r)
+r = await as(owner, 'select * from public.students'); check('the owner still sees a suspended school', r.rows?.length === 3, r)
+r = await as(adminB, 'select * from public.students'); check('other schools are unaffected by a suspension', r.rows?.length === 1, r)
+console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)
