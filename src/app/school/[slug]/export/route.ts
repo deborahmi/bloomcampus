@@ -5,6 +5,7 @@ import { ledger, RULES, rulesOf } from '@/lib/fees'
 import { classResults } from '@/lib/report'
 import { cap, termName } from '@/lib/plans'
 import { excel } from '@/lib/xlsx'
+import { PERIOD, SECTION, isMonth, payLines, type PayLine } from '@/lib/payroll'
 
 type Cell = string | number | null | undefined
 const METHOD: Record<string, string> = { cash: 'Cash', pos: 'POS', bank_transfer: 'Bank transfer', paystack: 'Paystack' }
@@ -89,6 +90,27 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     name = `broadsheet-${r.name}-${termName(term)}`
     head = ['Admission number', 'Student', ...subjects, 'Total', 'Average', 'Position']
     rows = results.map((x) => [x.admission_no, x.name, ...x.lines.map((l) => l.total), x.lines.reduce((n, l) => n + (l.total ?? 0), 0), x.average, x.position ? `${x.position} of ${ranked}` : ''])
+  } else if (what === 'expenses') {
+    if (!canFinance) return no()
+    const { data } = await supabase.from('expenses').select('item, category, amount, spent_on').eq('school_id', school.id).order('spent_on', { ascending: false })
+    head = ['Item', 'Category', 'Amount', 'Date']
+    rows = (data ?? []).map((e) => [e.item, e.category, Number(e.amount), e.spent_on])
+  } else if (what === 'payroll') {
+    if (!canFinance) return no()
+    const month = q.get('month') ?? ''
+    if (!isMonth(month)) return new NextResponse('Choose the payroll month.', { status: 400 })
+    const { data: run } = await supabase.from('payroll_runs').select('status, lines').eq('school_id', school.id).eq('month', month).maybeSingle()
+    let lines = (run?.lines ?? []) as PayLine[]
+    if (!run || run.status === 'draft') {
+      const [{ data: staff }, { data: pay }] = await Promise.all([
+        supabase.from('staff').select('id, title, surname, first_name, position, section').eq('school_id', school.id).eq('status', 'active').order('surname'),
+        supabase.from('staff_pay').select('staff_id, salary, pay_period, tax_id, bank_name, account_number, account_name').eq('school_id', school.id),
+      ])
+      lines = payLines(staff ?? [], pay ?? [])
+    }
+    name = `payroll-${month}`
+    head = ['Name', 'Position', 'Section', 'Salary', 'Paid every', 'Monthly', 'TAX ID', 'Salary account']
+    rows = lines.map((l) => [l.name, l.position, SECTION[l.section] ?? l.section, l.salary, PERIOD[l.pay_period] ?? l.pay_period, l.monthly, l.tax_id, l.account])
   } else {
     return new NextResponse('Unknown export.', { status: 404 })
   }

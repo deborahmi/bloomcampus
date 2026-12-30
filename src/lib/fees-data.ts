@@ -46,3 +46,19 @@ export async function termsAndRooms(supabase: SupabaseClient, schoolId: string) 
   ])
   return { terms: terms ?? [], rooms: rooms ?? [] }
 }
+
+// Whether one of the school's Fee Rules is keeping this student out of something (homework, lesson notes…).
+// Returns null when it is open, or how much must be paid and how much has been.
+export async function feeLock(supabase: SupabaseClient, schoolId: string, studentId: string, rule: string): Promise<{ need: number; pct: number } | null> {
+  const { ledger, rulesOf } = await import('./fees')
+  const [{ data: term }, { data: prof }] = await Promise.all([
+    supabase.from('terms').select('id').eq('school_id', schoolId).eq('is_current', true).maybeSingle(),
+    supabase.from('schools').select('profile').eq('id', schoolId).single(),
+  ])
+  const need = rulesOf(prof?.profile)[rule] ?? 0
+  if (!term || need <= 0) return null
+  const { students, bills, paid } = await termFees(supabase, schoolId, term.id)
+  const pupil = students.find((s) => s.id === studentId)
+  const pct = pupil ? ledger(pupil, bills, paid).pct : 100
+  return pct < need ? { need, pct } : null
+}
