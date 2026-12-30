@@ -2,6 +2,7 @@ import Link from 'next/link'
 import data from './landing-data.json'
 import { PriceEstimate } from './price-estimate'
 import { LoginButton } from '@/components/login'
+import { Brand } from '@/components/brand'
 import { ThemePicker } from '@/components/theme-picker'
 import './landing.css'
 import './proto.css'
@@ -23,7 +24,7 @@ export default function Home() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <b>🌱 Bloom Campus</b>
+        <Brand />
         <nav aria-label="Page sections">
           <a href="#lp-feat">Features</a>
           <a href="#lp-roles">Who it is for</a>
@@ -146,7 +147,7 @@ export default function Home() {
       <footer className="lp-foot">
         <div className="lp-in">
           <div>
-            <b>🌱 Bloom Campus</b>
+            <Brand />
             <br />
             School management for Nigerian schools.
           </div>

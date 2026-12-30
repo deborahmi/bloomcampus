@@ -127,3 +127,67 @@ export async function setResultsReleased(fd: FormData) {
   const { error, data } = await supabase.from('terms').update({ results_released: release }).eq('school_id', school.id).eq('id', t(fd, 'term_id')).select('id')
   back(slug, `report?term=${t(fd, 'term_id')}`, error || !data?.length ? 'Only the school’s management can publish or withdraw results.' : undefined, release ? 'Results published. Scores are now read-only.' : 'Results withdrawn. Scores can be corrected.')
 }
+
+// ---------- timetable ----------
+export async function saveTimes(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const page = `tt?class=${t(fd, 'class')}`
+  const { supabase, school } = await getSchool(slug)
+  const time = (k: string) => (/^([01]\d|2[0-3]):[0-5]\d/.test(t(fd, k)) ? t(fd, k).slice(0, 5) : '')
+  const num = (k: string) => Math.floor(Number(t(fd, k)))
+  const row = {
+    school_id: school.id, first_period: time('first_period'), closes: time('closes'), friday_closes: time('friday_closes'),
+    period_minutes: num('period_minutes'), friday_minutes: num('friday_minutes'), long_break_after: num('long_break_after'), long_break_minutes: num('long_break_minutes'),
+    short_break_after: num('short_break_after'), short_break_minutes: num('short_break_minutes'),
+    activities: [...new Set(t(fd, 'activities').split(/[,\n]+/).map((a) => a.trim().slice(0, 40)).filter(Boolean))].slice(0, 30),
+  }
+  if (!row.first_period || !row.closes || !row.friday_closes) back(slug, page, 'Enter the start and closing times.')
+  if (row.closes <= row.first_period || row.friday_closes <= row.first_period) back(slug, page, 'Closing time must be after the first period starts.')
+  if (!(row.period_minutes >= 10 && row.period_minutes <= 180 && row.friday_minutes >= 10 && row.friday_minutes <= 180)) back(slug, page, 'A period must be from 10 to 180 minutes long.')
+  if ([row.long_break_after, row.short_break_after].some((n) => !(n >= 0 && n <= 20)) || [row.long_break_minutes, row.short_break_minutes].some((n) => !(n >= 0 && n <= 180))) back(slug, page, 'Check the break settings: the period number is 0 to 20, and the length 0 to 180 minutes.')
+  const { error, data } = await supabase.from('timetable_settings').upsert(row).select('school_id')
+  back(slug, page, error || !data?.length ? denied : undefined, 'Period times saved. Every class’s times have been worked out again.')
+}
+
+export async function saveTimetable(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const room = t(fd, 'class')
+  const page = `tt?class=${room}`
+  const { supabase, school, canManage } = await getSchool(slug)
+  if (!canManage) back(slug, page, denied)
+  const { data: taught } = await supabase.from('class_subjects').select('id').eq('school_id', school.id).eq('classroom_id', room)
+  const allowed = new Set((taught ?? []).map((x) => x.id))
+  const rows = []
+  for (const [key, value] of fd.entries()) {
+    const m = /^slot:([1-5]):(\d{1,2})$/.exec(key)
+    if (!m || !value) continue
+    const slot = { school_id: school.id, classroom_id: room, weekday: Number(m[1]), period: Number(m[2]) }
+    // A period holds either one of the class's subjects, or an activity such as Clubs or Debate.
+    if (String(value).startsWith('act:')) { rows.push({ ...slot, class_subject_id: null, label: String(value).slice(4).trim().slice(0, 40) }); continue }
+    if (!allowed.has(String(value))) back(slug, page, 'One of the subjects is not taught in this class. Nothing was saved.')
+    rows.push({ ...slot, class_subject_id: String(value), label: null })
+  }
+  const cleared = await supabase.from('timetable_slots').delete().eq('school_id', school.id).eq('classroom_id', room)
+  if (cleared.error) back(slug, page, denied)
+  if (rows.length) {
+    const { error } = await supabase.from('timetable_slots').insert(rows)
+    if (error) back(slug, page, 'The timetable could not be saved. Please try again.')
+  }
+  back(slug, page, undefined, 'Timetable saved.')
+}
+
+// Puts one activity in the same period for every class, for things the whole school does together.
+export async function setActivityForAll(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const page = `tt?class=${t(fd, 'class')}`
+  const { supabase, school, canManage } = await getSchool(slug)
+  if (!canManage) back(slug, page, denied)
+  const label = t(fd, 'activity').slice(0, 40)
+  const weekday = Number(t(fd, 'weekday'))
+  const period = Math.floor(Number(t(fd, 'period')))
+  if (!label || !(weekday >= 1 && weekday <= 5) || !(period >= 1 && period <= 20)) back(slug, page, 'Choose the activity, the day and the period.')
+  const { data: rooms } = await supabase.from('classrooms').select('id').eq('school_id', school.id)
+  if (!rooms?.length) back(slug, page, 'There are no classrooms yet.')
+  const { error } = await supabase.from('timetable_slots').upsert(rooms.map((r) => ({ school_id: school.id, classroom_id: r.id, weekday, period, class_subject_id: null, label })), { onConflict: 'classroom_id,weekday,period' })
+  back(slug, page, error ? 'The activity could not be saved. Please try again.' : undefined, `${label} is now in period ${period} for every class. Any subject that was in that period has been replaced.`)
+}

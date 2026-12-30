@@ -7,13 +7,13 @@ import { Modal } from './modal'
 
 type School = { name: string; slug: string }
 
-export function LoginForm() {
+export function LoginForm({ school: fixed }: { school?: School }) {
   const [who, setWho] = useState('student')
   const [staffState, staffAction, staffPending] = useActionState<LoginState, FormData>(signIn, null)
   const [studentState, studentAction, studentPending] = useActionState<LoginState, FormData>(signInStudent, null)
   const [typed, setTyped] = useState('')
   const [found, setFound] = useState<School[]>([])
-  const [school, setSchool] = useState<School | null>(null)
+  const [school, setSchool] = useState<School | null>(fixed ?? null)
   const [hint, setHint] = useState('Type at least 5 letters, then pick your school.')
 
   async function search(value: string) {
@@ -39,6 +39,8 @@ export function LoginForm() {
       </select>
       {student ? (
         <>
+          {fixed ? <p style={{ margin: '10px 0 0' }}><span className="hint">School</span><br /><b>{fixed.name}</b></p> : null}
+          <div hidden={!!fixed}>
           <label htmlFor="lsc">School</label>
           <div style={{ position: 'relative' }}>
             <input id="lsc" type="text" autoComplete="off" placeholder="Type the first 5 letters of your school" value={school ? school.name : typed} onChange={(e) => search(e.target.value)} aria-describedby="lsh" />
@@ -51,6 +53,7 @@ export function LoginForm() {
             ) : null}
           </div>
           <div className="hint" id="lsh" aria-live="polite" style={{ minHeight: 18 }}>{hint}</div>
+          </div>
           <input type="hidden" name="school" value={school?.slug ?? ''} />
           <label htmlFor="lad">Admission number</label>
           <input id="lad" name="admission_no" type="text" autoComplete="off" required />
@@ -74,10 +77,10 @@ export function LoginForm() {
   )
 }
 
-export function LoginButton({ label = 'Log in', className = 'btn g' }: { label?: string; className?: string }) {
+export function LoginButton({ label = 'Log in', className = 'btn g', school }: { label?: string; className?: string; school?: School }) {
   return (
     <Modal label={label} title="Sign in" className={className}>
-      <LoginForm />
+      <LoginForm school={school} />
     </Modal>
   )
 }

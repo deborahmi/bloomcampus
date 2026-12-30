@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
-// A pop-up, as in the prototype: a ✕ in the corner, Escape to close, and focus kept inside while open.
+// A pop-up, as in the prototype. It is drawn at the top level of the page, so it always sits above everything
+// and never pushes the button that opened it out of place.
+// It has a ✕ in the corner, Escape to close, and focus kept inside while open.
 export function Modal({ label, title, className = 'btn', wide, children }: { label: string; title: string; className?: string; wide?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -29,7 +32,7 @@ export function Modal({ label, title, className = 'btn', wide, children }: { lab
   return (
     <>
       <button type="button" ref={opener} className={className} onClick={() => setOpen(true)}>{label}</button>
-      {open ? (
+      {open ? createPortal(
         <div className="bc">
           <div className="ov" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
             <div className={`md${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} ref={box}>
@@ -41,7 +44,8 @@ export function Modal({ label, title, className = 'btn', wide, children }: { lab
               </p>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </>
   )

@@ -120,4 +120,17 @@ r = await as(acctA, `update public.school_pay_settings set account_number = '999
 r = await as(adminA, `select public.school_context('school-a') as c`); check('school context gives the admin their school and role', r.rows?.[0]?.c?.school?.slug === 'school-a' && r.rows[0].c.roles.includes('admin') && r.rows[0].c.owner === false, r)
 r = await as(adminB, `select public.school_context('school-a') as c`); check('school context is empty for another school', !r.rows?.[0]?.c, r)
 r = await as(owner, `select public.school_context('school-a') as c`); check('school context marks the owner', r.rows?.[0]?.c?.owner === true && r.rows[0].c.roles.length === 0, r)
+await db.exec(`insert into public.class_subjects (id, school_id, classroom_id, subject_id) select '${U(98)}', '${U(11)}', c.id, s.id from public.classrooms c, public.subjects s where c.school_id = '${U(11)}' and s.school_id = '${U(11)}' and not exists (select 1 from public.class_subjects x where x.classroom_id = c.id and x.subject_id = s.id) limit 1`)
+const csA = (await db.query(`select id, classroom_id from public.class_subjects where school_id = '${U(11)}' limit 1`)).rows[0]
+const slot = `insert into public.timetable_slots (classroom_id, weekday, period, school_id, class_subject_id) values ('${csA.classroom_id}', 1, 1, '${U(11)}', '${csA.id}')`
+r = await as(adminA, slot); check('management can set the timetable', !r.err, r)
+r = await as(teachA2, slot); check('a teacher cannot change the timetable', !!r.err, r)
+r = await as(adminB, slot); check('another school cannot write this school\'s timetable', !!r.err, r)
+await db.exec(slot)
+r = await as(studA, 'select * from public.timetable_slots'); check('a student can read their school\'s timetable', r.rows?.length === 1, r)
+r = await as(adminB, 'select * from public.timetable_slots'); check('another school cannot read this school\'s timetable', r.rows?.length === 0, r)
+r = await as(teachA2, `insert into public.timetable_settings (school_id) values ('${U(11)}')`); check('a teacher cannot set the period times', !!r.err, r)
+r = await as(adminA, `insert into public.timetable_slots (classroom_id, weekday, period, school_id, label) values ('${csA.classroom_id}', 3, 9, '${U(11)}', 'Clubs')`); check('a period can hold an activity instead of a subject', !r.err, r)
+r = await as(adminA, `insert into public.timetable_slots (classroom_id, weekday, period, school_id) values ('${csA.classroom_id}', 3, 8, '${U(11)}')`); check('a period cannot be saved with nothing in it', !!r.err, r)
+r = await as(adminA, `insert into public.timetable_slots (classroom_id, weekday, period, school_id, class_subject_id, label) values ('${csA.classroom_id}', 3, 7, '${U(11)}', '${csA.id}', 'Clubs')`); check('a period cannot hold a subject and an activity together', !!r.err, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)

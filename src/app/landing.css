@@ -61,3 +61,5 @@ html{scroll-behavior:smooth}
 @keyframes lp-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.lp-mock{animation:none}.lp-card{transition:none}}
 @media (max-width:640px){.lp-nav{padding:10px 16px}.lp-nav b{flex:1}.lp-nav nav{order:3;flex-basis:100%;margin-left:0;gap:14px}}
+
+.lp-nav b,.lp-foot b{display:inline-flex;align-items:center;gap:8px}
