@@ -1,6 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { readBank } from '@/lib/bank'
+import { keyWorks } from '@/lib/paystack'
 import { requireOwner } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -87,8 +90,10 @@ export async function decidePayment(fd: FormData) {
 
 export async function saveBank(fd: FormData) {
   await requireOwner()
-  await createAdminClient().from('platform_settings').update({ bank_details: text(fd, 'bank_details') }).eq('id', true)
-  revalidatePath('/owner', 'layout')
+  const { bank, error } = readBank((k) => text(fd, k), true)
+  if (!bank) redirect(`/owner/spay?error=${encodeURIComponent(error ?? '')}`)
+  await createAdminClient().from('platform_settings').update(bank).eq('id', true)
+  redirect(`/owner/spay?ok=${encodeURIComponent('Bank account saved. Schools now see it when they pay by transfer.')}`)
 }
 
 // ---------- approving new schools and branches ----------
@@ -104,4 +109,23 @@ export async function decideSchool(fd: FormData) {
     await admin.from('schools').delete().eq('id', id).eq('status', 'pending')
   }
   revalidatePath('/owner', 'layout')
+}
+
+// ---------- Bloom Campus's own Paystack account ----------
+export async function savePaystack(fd: FormData) {
+  await requireOwner()
+  const key = text(fd, 'paystack_secret')
+  const to = (kind: 'error' | 'ok', message: string): never => redirect(`/owner/spay?${kind}=${encodeURIComponent(message)}`)
+  if (!/^sk_(test|live)_[A-Za-z0-9]+$/.test(key)) to('error', 'That is not a Paystack secret key. It starts with sk_test_ or sk_live_. Do not use the public key (pk_).')
+  const check = await keyWorks(key)
+  if (!check.ok) to('error', `The key was not saved. ${check.reason}`)
+  const { error } = await createAdminClient().from('platform_secrets').update({ paystack_secret: key, updated_at: new Date().toISOString() }).eq('id', true)
+  if (error) to('error', 'The key could not be saved. Please try again.')
+  to('ok', key.startsWith('sk_live_') ? 'Paystack is connected with your live key. Schools can now pay online.' : 'Paystack is connected with your test key. No real money moves until you save the live key.')
+}
+
+export async function removePaystack() {
+  await requireOwner()
+  await createAdminClient().from('platform_secrets').update({ paystack_secret: null, updated_at: new Date().toISOString() }).eq('id', true)
+  redirect(`/owner/spay?ok=${encodeURIComponent('Paystack is disconnected. Schools can still pay by bank transfer.')}`)
 }

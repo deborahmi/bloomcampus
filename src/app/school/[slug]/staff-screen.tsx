@@ -1,5 +1,6 @@
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
+import { BankFields } from '@/components/bank-fields'
 import { addStaff, setStaffStatus } from './actions'
 import { Notice } from './notice'
 
@@ -75,8 +76,8 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
                 </div>
                 <div><label htmlFor="f12">Tax ID (optional)</label><input id="f12" name="tax_id" type="text" /></div>
               </div>
-              <label htmlFor="f13">Bank details (optional)</label>
-              <input id="f13" name="bank_details" type="text" placeholder="Bank · account number · account name" />
+              <p style={{ margin: '12px 0 0' }}><b>Bank account for salary (optional)</b></p>
+              <BankFields id="st" />
               <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>
             </form>
           </Modal>

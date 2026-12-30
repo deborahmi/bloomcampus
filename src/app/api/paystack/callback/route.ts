@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { checkPayment } from '@/lib/paystack'
+import { checkPayment, platformKey } from '@/lib/paystack'
 
 // Paystack sends the payer back here. Nothing in the address is trusted: the payment is looked up by its
 // reference and confirmed with Paystack itself before it is marked as paid.
@@ -14,7 +14,8 @@ export async function GET(request: NextRequest) {
   if (!payment || !slug || payment.method !== 'paystack') return go('/dashboard')
   const page = `/school/${slug}/billing`
   if (payment.status === 'paid') return go(`${page}?ok=${encodeURIComponent('Payment received. Thank you.')}`)
-  const result = await checkPayment(reference)
+  const key = await platformKey()
+  const result = key ? await checkPayment(key, reference) : { paid: false, kobo: 0, currency: '' }
   if (!result.paid || result.currency !== 'NGN' || result.kobo !== Math.round(Number(payment.amount) * 100)) {
     return go(`${page}?error=${encodeURIComponent('Paystack has not confirmed this payment. If you were charged, contact Bloom Campus with your reference.')}`)
   }

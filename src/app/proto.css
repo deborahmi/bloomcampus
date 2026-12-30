@@ -85,3 +85,7 @@
   .plan ul{padding-left:16px;margin:10px 0;list-style:disc;font-size:13px}
   .plan li.no{color:var(--mu);text-decoration:line-through}
 }
+.bc .rc{background:#fff;color:#111;border:1px solid var(--ln);border-radius:12px;padding:20px;margin-bottom:14px}
+.bc .rc h3{text-align:center;margin:0;font-size:20px}
+.bc .rc .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 14px;margin:12px 0;font-size:14px}
+@media print{.bc .top,.bc .side,.bc .noprint,.bc #mb{display:none!important}.bc .mp{max-width:none;padding:0}.bc .rc{border:0;padding:0}.bc-page{background:#fff}}

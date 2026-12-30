@@ -7,7 +7,7 @@ import { getSchool } from '@/lib/school'
 import { billingState } from '@/lib/billing'
 import { RATE } from '@/lib/plans'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { paystackReady, startPayment } from '@/lib/paystack'
+import { platformKey, startPayment } from '@/lib/paystack'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 function back(slug: string, error?: string, ok?: string): never {
@@ -48,14 +48,15 @@ export async function payByTransfer(fd: FormData) {
 
 export async function payWithPaystack(fd: FormData) {
   const { slug, ctx, admin, amount, row } = await order(fd)
-  if (!paystackReady()) back(slug, 'Paying with Paystack is not switched on yet. Please pay by bank transfer for now.')
+  const key = await platformKey()
+  if (!key) back(slug, 'Paying with Paystack is not switched on yet. Please pay by bank transfer for now.')
   if (!ctx.email) back(slug, 'Your account has no email address, which Paystack needs. Please pay by bank transfer.')
   const reference = `bc-${randomUUID()}`
   const { error } = await admin.from('plan_payments').insert({ ...row, method: 'paystack', status: 'pending', reference })
   if (error) back(slug, 'The payment could not be started. Please try again.')
   const h = await headers()
   const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('host')}`
-  const started = await startPayment({ email: ctx.email, naira: amount, reference, callbackUrl: `${origin}/api/paystack/callback` })
+  const started = await startPayment(key, { email: ctx.email, naira: amount, reference, callbackUrl: `${origin}/api/paystack/callback` })
   if ('error' in started) {
     await admin.from('plan_payments').delete().eq('reference', reference)
     back(slug, `Paystack could not start the payment: ${started.error}`)

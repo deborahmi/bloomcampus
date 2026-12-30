@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { studentLoginEmail } from '@/lib/students'
+import { readBank } from '@/lib/bank'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 const orNull = (v: string) => v || null
@@ -177,6 +178,8 @@ export async function addStaff(fd: FormData) {
     back(slug, page, 'To give someone a role they need a sign-in: enter their email and a starting password of 8 characters or more.')
   }
   if (password && password.length < 8) back(slug, page, 'The starting password must be at least 8 characters.')
+  const account = readBank((k) => t(fd, k))
+  if (account.error) back(slug, page, account.error)
   if (roles.includes('principal')) {
     const { count } = await supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('school_id', school.id).eq('role', 'principal').eq('status', 'active')
     if (count) back(slug, page, 'This school already has a principal. A school has one principal and any number of vice principals.')
@@ -211,11 +214,11 @@ export async function addStaff(fd: FormData) {
     const res = await supabase.from('memberships').insert(roles.map((role) => ({ school_id: school.id, user_id: userId, role, section })))
     failed = res.error
   }
-  const salary = Number(t(fd, 'salary'))
-  if (!failed && staff && salary > 0) {
+  const salary = Number(t(fd, 'salary')) || 0
+  if (!failed && staff && (salary > 0 || account.bank)) {
     const res = await supabase.from('staff_pay').insert({
       staff_id: staff.id, school_id: school.id, salary, pay_period: ['week', 'month', 'year'].includes(t(fd, 'pay_period')) ? t(fd, 'pay_period') : 'month',
-      tax_id: orNull(t(fd, 'tax_id')), bank_details: orNull(t(fd, 'bank_details')),
+      tax_id: orNull(t(fd, 'tax_id')), ...(account.bank ?? {}),
     })
     failed = res.error
   }
@@ -250,7 +253,9 @@ export async function saveProfile(fd: FormData) {
     loc: t(fd, 'loc'), phone: t(fd, 'phone'), email: t(fd, 'email'), boardTxt: t(fd, 'boardTxt'),
     admS: fd.get('admS') === 'on', admF: fd.get('admF') === 'on', d1: t(fd, 'd1'), d2: t(fd, 'd2'), ex: t(fd, 'ex'), iv: t(fd, 'iv'),
   }
-  const { error, data } = await supabase.from('schools').update({ name, profile }).eq('id', school.id).select('id')
+  const { data: old } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  const rules = ((old?.profile ?? {}) as { rules?: unknown }).rules
+  const { error, data } = await supabase.from('schools').update({ name, profile: rules ? { ...profile, rules } : profile }).eq('id', school.id).select('id')
   if (!error && !data?.length) back(slug, 'profile', 'Only the school admin can change the school profile.')
   back(slug, 'profile', why(error))
 }

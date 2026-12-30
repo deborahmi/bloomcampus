@@ -29,6 +29,7 @@ export const getSchool = cache(async (slug: string) => {
     isOwner,
     canManage: isOwner || roles.some((r) => MANAGEMENT.includes(r)),
     canAdmin: isOwner || roles.includes('admin'),
+    canFinance: isOwner || roles.includes('admin') || roles.includes('accountant'),
     userId: auth.claims.sub as string,
     email: (auth.claims.email as string | undefined) ?? '',
   }

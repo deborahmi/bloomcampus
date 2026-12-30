@@ -2,6 +2,7 @@ import { getSchool } from '@/lib/school'
 import { billingState } from '@/lib/billing'
 import { RATE, TERM_DAYS, cap, naira, termName } from '@/lib/plans'
 import { Modal } from '@/components/modal'
+import { bankLine } from '@/lib/bank'
 import landing from '../../../landing-data.json'
 import { Notice } from '../notice'
 import { switchPlan } from './actions'
@@ -15,7 +16,7 @@ export default async function Billing({ params, searchParams }: Props) {
   const { error, ok } = await searchParams
   const { supabase, school, canAdmin } = await getSchool(slug)
   if (!canAdmin) return (<><h2>Plan &amp; Billing</h2><div className="card">Only the school admin can see billing.</div></>)
-  const [bill, { data: settings }] = await Promise.all([billingState(supabase, school), supabase.from('platform_settings').select('bank_details').maybeSingle()])
+  const [bill, { data: settings }] = await Promise.all([billingState(supabase, school), supabase.from('platform_settings').select('bank_name, account_number, account_name').maybeSingle()])
   const { term, rate, active, covered, left } = bill
   const ends = term ? new Date(new Date(term.starts_on).getTime() + TERM_DAYS * 86400000).toISOString().slice(0, 10) : ''
   return (
@@ -38,7 +39,7 @@ export default async function Billing({ params, searchParams }: Props) {
             {left > 0 ? (
               <Modal label={`Pay for ${left} students (${naira(left * rate)})`} title="Pay Bloom Campus" wide>
                 <p><b>{termName(term)}</b> · {active} active students · {covered} paid for · <b>{left}</b> left</p>
-                <PayBox slug={slug} left={left} rate={rate} bank={settings?.bank_details ?? ''} today={new Date().toISOString().slice(0, 10)} />
+                <PayBox slug={slug} left={left} rate={rate} bank={bankLine(settings)} today={new Date().toISOString().slice(0, 10)} />
               </Modal>
             ) : active > 0 ? <span className="ok">Fully paid for this term ✓</span> : null}
           </>

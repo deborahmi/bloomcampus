@@ -1,0 +1,107 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { getSchool } from '@/lib/school'
+import { autoAllocate, ledger, RULES } from '@/lib/fees'
+import { termFees } from '@/lib/fees-data'
+
+const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
+function back(slug: string, page: string, error?: string, ok?: string): never {
+  const join = page.includes('?') ? '&' : '?'
+  redirect(`/school/${slug}/${page}${error ? `${join}error=${encodeURIComponent(error)}` : ok ? `${join}ok=${encodeURIComponent(ok)}` : ''}`)
+}
+const denied = 'Only the school admin or accountant can do that.'
+
+// ---------- bills ----------
+export async function saveBill(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const term = t(fd, 'term_id')
+  const page = `bills?term=${term}`
+  const { supabase, school } = await getSchool(slug)
+  const name = t(fd, 'name')
+  const amount = Number(t(fd, 'amount'))
+  const boarders = t(fd, 'amount_boarding')
+  if (!name || !(amount >= 0) || t(fd, 'amount') === '') back(slug, page, 'Enter the bill’s name and amount.')
+  if (boarders !== '' && !(Number(boarders) >= 0)) back(slug, page, 'The boarders’ amount must be a number.')
+  const row = {
+    school_id: school.id, term_id: term, name, amount, amount_boarding: boarders === '' ? null : Number(boarders), compulsory: t(fd, 'compulsory') !== 'no',
+    classroom_id: t(fd, 'classroom_id') || null, applies_to: ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null,
+  }
+  const id = t(fd, 'id')
+  const { error, data } = id ? await supabase.from('bills').update(row).eq('school_id', school.id).eq('id', id).select('id') : await supabase.from('bills').insert(row).select('id')
+  back(slug, page, error || !data?.length ? denied : undefined)
+}
+
+export async function deleteBill(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const page = `bills?term=${t(fd, 'term_id')}`
+  const { supabase, school } = await getSchool(slug)
+  const { count } = await supabase.from('payment_allocations').select('bill_id', { count: 'exact', head: true }).eq('bill_id', t(fd, 'id'))
+  if (count) back(slug, page, 'Money has already been paid towards this bill, so it cannot be deleted.')
+  const { error, data } = await supabase.from('bills').delete().eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, page, error || !data?.length ? denied : undefined)
+}
+
+export async function copyBills(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const term = t(fd, 'term_id')
+  const page = `bills?term=${term}`
+  const { supabase, school } = await getSchool(slug)
+  const { data: terms } = await supabase.from('terms').select('id, session_year, term_no').eq('school_id', school.id).order('session_year').order('term_no')
+  const at = (terms ?? []).findIndex((x) => x.id === term)
+  if (at < 1) back(slug, page, 'There is no earlier term to copy bills from.')
+  const { data: old } = await supabase.from('bills').select('name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel').eq('school_id', school.id).eq('term_id', terms![at - 1].id)
+  const { data: have } = await supabase.from('bills').select('name, classroom_id').eq('school_id', school.id).eq('term_id', term)
+  const exists = new Set((have ?? []).map((b) => `${b.name}|${b.classroom_id ?? ''}`))
+  const fresh = (old ?? []).filter((b) => !exists.has(`${b.name}|${b.classroom_id ?? ''}`))
+  if (!fresh.length) back(slug, page, old?.length ? 'Those bills are already in this term.' : 'The previous term has no bills to copy.')
+  const { error } = await supabase.from('bills').insert(fresh.map((b) => ({ ...b, school_id: school.id, term_id: term })))
+  back(slug, page, error ? denied : undefined, error ? undefined : `${fresh.length} bill(s) copied. Set their due dates.`)
+}
+
+// ---------- payments ----------
+export async function recordPayment(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const term = t(fd, 'term_id')
+  const student = t(fd, 'student_id')
+  const page = `pay2?term=${term}&student=${student}`
+  const { supabase, school } = await getSchool(slug)
+  const amount = Math.round(Number(t(fd, 'amount')) * 100) / 100
+  const method = t(fd, 'method')
+  if (!(amount > 0)) back(slug, page, 'Enter the amount received.')
+  if (!['cash', 'pos', 'bank_transfer'].includes(method)) back(slug, page, 'Choose how the money was paid.')
+  const { students, bills, paid } = await termFees(supabase, school.id, term)
+  const pupil = students.find((s) => s.id === student)
+  if (!pupil) back(slug, page, 'Choose a student.')
+  const book = ledger(pupil, bills, paid)
+  const shares = autoAllocate(book.lines, amount)
+  if (!shares) back(slug, page, `That is more than this student has left to pay this term (₦${book.left.toLocaleString('en-NG')}). Nothing was recorded.`)
+  const day = t(fd, 'paid_on')
+  const { data: id, error } = await supabase.rpc('record_payment', {
+    p_school: school.id, p_student: student, p_amount: amount, p_method: method, p_reference: t(fd, 'reference'), p_note: t(fd, 'note'),
+    p_paid_at: /^\d{4}-\d{2}-\d{2}$/.test(day) && day !== new Date().toISOString().slice(0, 10) ? `${day}T12:00:00Z` : new Date().toISOString(), p_allocations: shares,
+  })
+  if (error || !id) back(slug, page, denied)
+  redirect(`/school/${slug}/receipt/${id}`)
+}
+
+export async function voidPayment(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const reason = t(fd, 'reason')
+  if (!reason) back(slug, 'paylog', 'Say why the payment is being cancelled.')
+  const { error, data } = await supabase.from('payments').update({ status: 'voided', note: `Cancelled: ${reason}` }).eq('school_id', school.id).eq('id', t(fd, 'id')).eq('status', 'success').select('id')
+  if (error || !data?.length) back(slug, 'paylog', denied)
+  await supabase.from('receipts').update({ is_void: true, void_reason: reason }).eq('school_id', school.id).eq('payment_id', t(fd, 'id'))
+  back(slug, 'paylog', undefined, 'Payment cancelled. It no longer counts towards the student’s fees.')
+}
+
+// ---------- fee rules ----------
+export async function saveRules(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const { data: row } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  const rules = Object.fromEntries(RULES.map(([key, , byDefault]) => [key, [0, 25, 50, 75, 100].includes(Number(t(fd, key))) ? Number(t(fd, key)) : byDefault]))
+  const { error, data } = await supabase.from('schools').update({ profile: { ...((row?.profile ?? {}) as object), rules } }).eq('id', school.id).select('id')
+  back(slug, 'frules', error || !data?.length ? 'Only the school admin can change the fee rules.' : undefined, 'Fee rules saved.')
+}
