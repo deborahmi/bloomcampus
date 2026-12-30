@@ -1,6 +1,6 @@
 import { getSchool } from '@/lib/school'
 import { termName } from '@/lib/plans'
-import { pickScheme, type Scheme } from '@/lib/grading'
+import { pickScheme, type Scheme, caParts, caSum } from '@/lib/grading'
 import { FilterSelect } from '@/components/filter-select'
 import { reopenScores, saveScores, submitScores } from './academics'
 import { Notice } from './notice'
@@ -28,11 +28,12 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
 
   const [{ data: students }, { data: scores }, { data: lock }, { data: schemes }] = await Promise.all([
     supabase.from('students').select('id, surname, first_name').eq('school_id', school.id).eq('classroom_id', cs.classroom_id).eq('status', 'active').order('surname').order('first_name'),
-    supabase.from('scores').select('student_id, ca, exam').eq('term_id', term.id).eq('class_subject_id', cs.id),
+    supabase.from('scores').select('student_id, ca, ca2, ca3, exam').eq('term_id', term.id).eq('class_subject_id', cs.id),
     supabase.from('score_locks').select('submitted_at').eq('term_id', term.id).eq('class_subject_id', cs.id).maybeSingle(),
-    supabase.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, exam_max, bands').eq('school_id', school.id),
+    supabase.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, ca2_max, ca3_max, exam_max, bands').eq('school_id', school.id),
   ])
   const scheme = pickScheme((schemes ?? []) as Scheme[], cs.classroom_id, cs.subject_id, term.session_year)
+  const parts = caParts(scheme)
   const got = new Map((scores ?? []).map((s) => [s.student_id, s]))
   const readOnly = term.results_released || !!lock
   const hidden = (
@@ -50,28 +51,31 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
       {term.results_released ? <div className="note">🔒 Results for {termName(term)} are published, so these scores are read-only.</div> : lock ? <div className="note">🔒 These scores were submitted on {lock.submitted_at.slice(0, 10)}, so they are read-only.</div> : null}
       <div className="card">
         <FilterSelect name="cs" label="Subject and class" options={mine.map((x) => [x.id, x.label] as [string, string])} />
-        <p className="hint" style={{ margin: '10px 0' }}>{termName(term)} · Total offering this subject: <b>{students?.length ?? 0}</b> · CA is out of {Number(scheme.ca1_max)}, Exam out of {Number(scheme.exam_max)}.</p>
+        <p className="hint" style={{ margin: '10px 0' }}>{termName(term)} · Total offering this subject: <b>{students?.length ?? 0}</b> · {parts.map((c) => `${c.label} is out of ${c.max}, `).join('')}Exam out of {Number(scheme.exam_max)}.</p>
         <form action={saveScores}>
           {hidden}
           <div className="tw">
             <table>
               <thead>
-                <tr><th>Student</th><th>Test (CA)</th><th>Exam</th><th>Total</th></tr>
+                <tr><th>Student</th>{parts.map((c) => <th key={c.key}>{c.label}</th>)}<th>Exam</th><th>Total</th></tr>
               </thead>
               <tbody>
                 {(students ?? []).map((s) => {
                   const g = got.get(s.id)
-                  const total = g && (g.ca !== null || g.exam !== null) ? Number(g.ca ?? 0) + Number(g.exam ?? 0) : null
+                  const ca = caSum(g, parts)
+                  const total = g && (ca !== null || g.exam !== null) ? Math.round((Number(ca ?? 0) + Number(g.exam ?? 0)) * 100) / 100 : null
                   return (
                     <tr key={s.id}>
                       <td>{s.first_name} {s.surname}</td>
-                      <td>{readOnly ? g?.ca ?? '—' : <input name={`ca:${s.id}`} type="number" min={0} max={Number(scheme.ca1_max)} step="0.5" defaultValue={g?.ca ?? ''} aria-label={`Test mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
+                      {parts.map((c) => (
+                        <td key={c.key}>{readOnly ? g?.[c.key] ?? '—' : <input name={`${c.key}:${s.id}`} type="number" min={0} max={c.max} step="0.5" defaultValue={g?.[c.key] ?? ''} aria-label={`${c.label} mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
+                      ))}
                       <td>{readOnly ? g?.exam ?? '—' : <input name={`ex:${s.id}`} type="number" min={0} max={Number(scheme.exam_max)} step="0.5" defaultValue={g?.exam ?? ''} aria-label={`Exam mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
                       <td>{total ?? '—'}</td>
                     </tr>
                   )
                 })}
-                {!students?.length ? <tr><td colSpan={4} className="hint">No active students in this class yet.</td></tr> : null}
+                {!students?.length ? <tr><td colSpan={3 + parts.length} className="hint">No active students in this class yet.</td></tr> : null}
               </tbody>
             </table>
           </div>

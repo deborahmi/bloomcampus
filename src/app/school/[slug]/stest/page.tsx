@@ -53,14 +53,14 @@ export default async function TakeTests({ params, searchParams }: Props) {
   return (
     <>
       {top}
-      <div className="note">Only tests verified by the school appear here. You can take each test once, and your score is saved as your CA.</div>
+      <div className="note">Only tests verified by the school appear here. You can take each test once, and your score is saved as your first CA.</div>
       {(tests ?? []).map((x) => {
         const a = sat.get(x.id)
         return (
           <div key={x.id} className="card">
             <b>{x.title}</b> <span className="hint">· {of.get(x.class_subject_id)} · {(x.questions ?? []).length} questions · {x.minutes} min{x.calculator ? ' · 🧮 calculator allowed' : ''}</span>
             {a?.finished_at ? (
-              <p style={{ margin: '8px 0 0' }}><span className="ok">Done ✓</span> Score: <b>{Number(a.score)} of {Number(a.total)}</b>{a.ca_saved !== null ? <span className="hint"> · saved as CA: {Number(a.ca_saved)}</span> : null}</p>
+              <p style={{ margin: '8px 0 0' }}><span className="ok">Done ✓</span> Score: <b>{Number(a.score)} of {Number(a.total)}</b>{a.ca_saved !== null ? <span className="hint"> · saved as first CA: {Number(a.ca_saved)}</span> : null}</p>
             ) : (
               <form action={startTest} style={{ marginTop: 8 }}>
                 <input type="hidden" name="slug" value={slug} />

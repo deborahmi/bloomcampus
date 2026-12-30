@@ -175,7 +175,7 @@ async function scores(ctx: Ctx, rows: Row[], termId: string): Promise<ImportStat
     supabase.from('students').select('id, admission_no, classroom_id').eq('school_id', school.id),
     supabase.from('subjects').select('id, name').eq('school_id', school.id),
     supabase.from('class_subjects').select('id, classroom_id, subject_id').eq('school_id', school.id),
-    supabase.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, exam_max, bands').eq('school_id', school.id),
+    supabase.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, ca2_max, ca3_max, exam_max, bands').eq('school_id', school.id),
   ])
   const pupil = new Map((pupils ?? []).map((s) => [key(s.admission_no), s]))
   const errors: string[] = []
@@ -184,18 +184,24 @@ async function scores(ctx: Ctx, rows: Row[], termId: string): Promise<ImportStat
     const s = pupil.get(key(r.admission_no))
     const sub = (subs ?? []).find((x) => same(x.name, r.subject))
     const ca = toNumber(r.ca)
+    const ca2 = toNumber(r.ca2)
+    const ca3 = toNumber(r.ca3)
     const exam = toNumber(r.exam)
     if (!s) errors.push(`Row ${r._line}: no student has admission number ${r.admission_no}.`)
     if (!sub) errors.push(`Row ${r._line}: there is no subject called “${r.subject}”. Add the subjects first.`)
     if (s && sub) {
       const scheme = pickScheme((schemes ?? []) as Scheme[], s.classroom_id, sub.id, term.session_year)
-      if (ca !== null && !(ca >= 0 && ca <= Number(scheme.ca1_max))) errors.push(`Row ${r._line}: test mark “${r.ca}” must be from 0 to ${Number(scheme.ca1_max)}.`)
+      for (const [value, raw, max, nth] of [[ca, r.ca, scheme.ca1_max, '1st'], [ca2, r.ca2, scheme.ca2_max, '2nd'], [ca3, r.ca3, scheme.ca3_max, '3rd']] as [number | null, string, number, string][]) {
+        if (value === null) continue
+        if (!(Number(max) > 0)) errors.push(`Row ${r._line}: there is a ${nth} CA mark, but this class’s grading has no ${nth} CA. Set it under Academics, then Grading System, and upload again.`)
+        else if (!(value >= 0 && value <= Number(max))) errors.push(`Row ${r._line}: ${nth} CA mark “${raw}” must be from 0 to ${Number(max)}.`)
+      }
       if (exam !== null && !(exam >= 0 && exam <= Number(scheme.exam_max))) errors.push(`Row ${r._line}: exam mark “${r.exam}” must be from 0 to ${Number(scheme.exam_max)}.`)
-      if (ca === null && exam === null) errors.push(`Row ${r._line}: there is no test or exam mark.`)
+      if (ca === null && ca2 === null && ca3 === null && exam === null) errors.push(`Row ${r._line}: there is no test or exam mark.`)
       if (seen.has(`${s.id}:${sub.id}`)) errors.push(`Row ${r._line}: ${r.admission_no} has ${r.subject} more than once in the sheet.`)
       seen.add(`${s.id}:${sub.id}`)
     }
-    return { s, sub, ca, exam }
+    return { s, sub, ca, ca2, ca3, exam }
   })
   if (errors.length) return fail(errors)
   // A subject not yet taught in the student's class is added to that class.
@@ -208,7 +214,7 @@ async function scores(ctx: Ctx, rows: Row[], termId: string): Promise<ImportStat
   }
   let done = 0
   for (const part of chunks(list)) {
-    const { error } = await supabase.from('scores').upsert(part.map((x) => ({ school_id: school.id, term_id: term.id, student_id: x.s!.id, class_subject_id: linkId.get(`${x.s!.classroom_id}:${x.sub!.id}`), ca: x.ca, exam: x.exam, updated_at: new Date().toISOString() })), { onConflict: 'term_id,student_id,class_subject_id' })
+    const { error } = await supabase.from('scores').upsert(part.map((x) => ({ school_id: school.id, term_id: term.id, student_id: x.s!.id, class_subject_id: linkId.get(`${x.s!.classroom_id}:${x.sub!.id}`), ca: x.ca, ca2: x.ca2, ca3: x.ca3, exam: x.exam, updated_at: new Date().toISOString() })), { onConflict: 'term_id,student_id,class_subject_id' })
     if (error) return { errors: [`${done} score(s) were saved, then saving stopped. Scores that were already submitted cannot be replaced until they are reopened.`] }
     done += part.length
   }

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termFees } from '@/lib/fees-data'
 import { ledger, rulesOf } from '@/lib/fees'
-import { classResults } from '@/lib/report'
+import { classResults, caHeads } from '@/lib/report'
 import { ordinal } from '@/lib/grading'
 import { termName } from '@/lib/plans'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -84,12 +84,12 @@ export default async function MyReportCard({ params, searchParams }: Props) {
         </div>
         <div className="tw">
           <table>
-            <thead><tr><th>Subject</th><th>Test (CA)</th><th>Exam</th><th>Total</th><th>Grade</th><th>Remark</th></tr></thead>
+            <thead><tr><th>Subject</th>{caHeads(r.lines).map((h) => <th key={h}>{h}</th>)}<th>Exam</th><th>Total</th><th>Grade</th><th>Remark</th></tr></thead>
             <tbody>
               {r.lines.map((l) => (
                 <tr key={l.subject}>
                   <td>{l.subject}</td>
-                  <td>{l.ca ?? '—'} <span className="hint">/ {l.caMax}</span></td>
+                  {caHeads(r.lines).map((h, i) => <td key={h}>{l.parts[i] ? <>{l.parts[i].value ?? '—'} <span className="hint">/ {l.parts[i].max}</span></> : '—'}</td>)}
                   <td>{l.exam ?? '—'} <span className="hint">/ {l.examMax}</span></td>
                   <td><b>{l.total ?? '—'}</b></td>
                   <td>{l.grade}</td>

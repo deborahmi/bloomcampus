@@ -112,17 +112,19 @@ export async function submitTest(fd: FormData) {
     s.admin.from('terms').select('session_year, results_released').eq('id', s.test.term_id).maybeSingle(),
     s.admin.from('score_locks').select('term_id').eq('term_id', s.test.term_id).eq('class_subject_id', s.test.class_subject_id).maybeSingle(),
     s.admin.from('scores').select('id, ca').eq('term_id', s.test.term_id).eq('student_id', s.me.id).eq('class_subject_id', s.test.class_subject_id).maybeSingle(),
-    s.admin.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, exam_max, bands').eq('school_id', s.ctx.school.id),
+    s.admin.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, ca2_max, ca3_max, exam_max, bands').eq('school_id', s.ctx.school.id),
   ])
   if (term && !term.results_released && !lock && (have?.ca === null || have?.ca === undefined)) {
     const scheme = pickScheme((schemes ?? []) as Scheme[], s.test.classroom_id, s.test.subject_id, term.session_year)
     const worth = caFrom(score, total, Number(scheme.ca1_max))
-    const saved = have
+    const saved = !(Number(scheme.ca1_max) > 0)
+      ? { error: null, data: [] as { id: string }[] }
+      : have
       ? await s.admin.from('scores').update({ ca: worth, updated_at: new Date().toISOString() }).eq('id', have.id).is('ca', null).select('id')
       : await s.admin.from('scores').insert({ school_id: s.ctx.school.id, term_id: s.test.term_id, student_id: s.me.id, class_subject_id: s.test.class_subject_id, ca: worth }).select('id')
     if (!saved.error && saved.data?.length) ca = worth
   }
   const { data, error } = await s.admin.from('cbt_attempts').update({ finished_at: new Date().toISOString(), answers: picked, score, total, ca_saved: ca }).eq('test_id', s.test.id).eq('student_id', s.me.id).is('finished_at', null).select('test_id')
   if (error || !data?.length) back(slug, 'stest', 'Your answers could not be saved. Please tell your teacher.')
-  back(slug, 'stest', undefined, `Test finished. You scored ${score} out of ${total}.${ca !== null ? ` It has been saved as your CA: ${ca}.` : ''}`)
+  back(slug, 'stest', undefined, `Test finished. You scored ${score} out of ${total}.${ca !== null ? ` It has been saved as your first CA: ${ca}.` : ''}`)
 }

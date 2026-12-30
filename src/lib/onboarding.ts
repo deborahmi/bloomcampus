@@ -40,10 +40,12 @@ export const SHEETS: Record<string, { title: string; needsTerm?: boolean; help: 
     { key: 'parent_name', title: 'Parent name', required: true, also: ['parent', 'guardian', 'parent/guardian'], sample: 'Mr. Ade Johnson' },
     { key: 'parent_phone', title: 'Parent phone', also: ['guardian phone', 'phone'], sample: '08031112222' },
   ] },
-  scores: { title: 'Scores for a term', needsTerm: true, help: 'One row per student per subject. Choose the term the marks belong to, including a term before you joined Bloom Campus.', columns: [
+  scores: { title: 'Scores for a term', needsTerm: true, help: 'One row per student per subject. If your school has only one CA, fill 1st CA and leave the other two empty. Choose the term the marks belong to, including a term before you joined Bloom Campus.', columns: [
     { key: 'admission_no', title: 'Admission number', required: true, also: ['admission no', 'adm no', 'reg no'], sample: '0001' },
     { key: 'subject', title: 'Subject', required: true, sample: 'Mathematics' },
-    { key: 'ca', title: 'Test (CA)', also: ['ca', 'test', 'ca1', 'continuous assessment'], sample: '24' },
+    { key: 'ca', title: '1st CA', also: ['ca', 'test', 'test (ca)', 'ca1', 'ca 1', '1st ca', 'first ca', 'continuous assessment'], sample: '24' },
+    { key: 'ca2', title: '2nd CA', also: ['ca2', 'ca 2', '2nd ca', 'second ca'], sample: '' },
+    { key: 'ca3', title: '3rd CA', also: ['ca3', 'ca 3', '3rd ca', 'third ca'], sample: '' },
     { key: 'exam', title: 'Exam', also: ['examination'], sample: '58' },
   ] },
   summary: { title: 'Attendance and comments for a term', needsTerm: true, help: 'One row per student, for the report card of the term you choose.', columns: [

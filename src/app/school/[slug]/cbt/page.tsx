@@ -95,7 +95,7 @@ export default async function OnlineTests({ params, searchParams }: Props) {
                         <Modal label={`${done.length} result${done.length === 1 ? '' : 's'}`} title={`${x.title}: results`} className="lnk" wide>
                           <div className="tw">
                             <table>
-                              <thead><tr><th>Student</th><th>Score</th><th>Saved as CA</th><th>Time taken</th></tr></thead>
+                              <thead><tr><th>Student</th><th>Score</th><th>Saved as 1st CA</th><th>Time taken</th></tr></thead>
                               <tbody>
                                 {done.map((a) => {
                                   const mins = Math.round((new Date(a.finished_at!).getTime() - new Date(a.started_at).getTime()) / 60000)

@@ -36,7 +36,7 @@ export function QuestionFields({ id, initial }: { id: string; initial?: Question
         <button type="button" className="btn g" onClick={() => setList([...list, blank(Math.max(...list.map((y) => y.key)) + 1)])}>+ Add question</button>
         <span className="hint" aria-live="polite"> {list.length} questions · {total} marks</span>
       </p>
-      <p className="hint" style={{ margin: '8px 0 0' }}>Tick the circle beside the correct answer. When a student finishes, the score is saved automatically as their CA, unless a CA has already been entered.</p>
+      <p className="hint" style={{ margin: '8px 0 0' }}>Tick the circle beside the correct answer. When a student finishes, the score is saved automatically as their first CA, unless a first CA has already been entered.</p>
     </>
   )
 }
