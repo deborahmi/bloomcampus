@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { requireOwner } from '@/lib/auth'
 import { Modal } from '@/components/modal'
+import { siteOrigin } from '@/lib/origin'
 import { decideSchool, updateSchool } from '../actions'
 import { NewSchoolForm } from '../new-school'
 
 export default async function Schools() {
   const supabase = await requireOwner()
+  const host = (await siteOrigin()).replace(/^https?:\/\//, '')
   const { data: schools, error } = await supabase.from('schools').select('id, name, slug, plan, status, created_at, group_id, branch_name').order('created_at', { ascending: false })
   return (
     <>
@@ -61,7 +63,7 @@ export default async function Schools() {
               {(schools ?? []).map((s) => (
                 <tr key={s.id}>
                   <td><Link href={`/school/${s.slug}`}>{s.name}</Link></td>
-                  <td><Link href={`/s/${s.slug}`}>/s/{s.slug}</Link></td>
+                  <td>{s.status === 'active' ? <a href={`/s/${s.slug}`} target="_blank" rel="noopener">{host}/s/{s.slug}</a> : <span className="hint">Opens when the school is active</span>}</td>
                   <td>{new Date(s.created_at).toLocaleDateString('en-GB')}</td>
                   <td colSpan={3}>
                     <form action={updateSchool} style={{ display: 'flex', gap: 6 }}>

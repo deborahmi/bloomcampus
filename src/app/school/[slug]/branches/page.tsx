@@ -4,6 +4,7 @@ import { cap, naira } from '@/lib/plans'
 import { Modal } from '@/components/modal'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Notice } from '../notice'
+import { siteOrigin } from '@/lib/origin'
 import { addBranch } from './actions'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; ok?: string }> }
@@ -31,6 +32,7 @@ export default async function Branches({ params, searchParams }: Props) {
       return { ...b, students: students.count ?? 0, staff: staff.count ?? 0, paid: (paid ?? []).reduce((sum, p) => sum + Number(p.amount), 0) }
     })
   )
+  const host = (await siteOrigin()).replace(/^https?:\/\//, '')
   const total = (k: 'students' | 'staff' | 'paid') => rows.reduce((sum, r) => sum + r[k], 0)
   return (
     <>
@@ -87,7 +89,7 @@ export default async function Branches({ params, searchParams }: Props) {
                   <td>{b.staff}</td>
                   <td>{cap(b.plan)}</td>
                   <td>{naira(b.paid)}</td>
-                  <td>{b.status === 'active' ? <Link href={`/s/${b.slug}`}>/s/{b.slug}</Link> : '—'}</td>
+                  <td>{b.status === 'active' ? <a href={`/s/${b.slug}`} target="_blank" rel="noopener">{host}/s/{b.slug}</a> : '—'}</td>
                   <td>{b.slug === slug || b.status !== 'active' ? null : <Link href={`/school/${b.slug}`}>Open</Link>}</td>
                 </tr>
               ))}

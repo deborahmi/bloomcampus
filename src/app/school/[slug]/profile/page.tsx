@@ -1,5 +1,6 @@
-import Link from 'next/link'
 import { getSchool } from '@/lib/school'
+import { siteOrigin } from '@/lib/origin'
+import { CopyLink } from '@/components/copy-link'
 import { saveProfile } from '../actions'
 import { Notice } from '../notice'
 
@@ -9,6 +10,7 @@ export default async function Profile({ params, searchParams }: Props) {
   const { slug } = await params
   const { error } = await searchParams
   const { supabase, school, canAdmin } = await getSchool(slug)
+  const origin = await siteOrigin()
   const { data } = await supabase.from('schools').select('profile').eq('id', school.id).single()
   const p = (data?.profile ?? {}) as Record<string, string | boolean | undefined>
   const v = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : '')
@@ -20,7 +22,7 @@ export default async function Profile({ params, searchParams }: Props) {
       <div className="card">
         <b>Your public portfolio</b>
         <p className="hint" style={{ margin: '4px 0 8px' }}>Every school gets this page automatically. What you save here shows on it.</p>
-        <div className="lk"><Link href={`/s/${slug}`}>/s/{slug}</Link></div>
+        <div className="lk"><CopyLink url={`${origin}/s/${slug}`} /></div>
       </div>
       <form action={saveProfile}>
         <fieldset disabled={!canAdmin} style={{ border: 0, padding: 0, margin: 0 }}>
