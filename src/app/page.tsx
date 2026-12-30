@@ -2,6 +2,7 @@ import Link from 'next/link'
 import data from './landing-data.json'
 import { PriceEstimate } from './price-estimate'
 import { LoginButton } from '@/components/login'
+import { ThemePicker } from '@/components/theme-picker'
 import './landing.css'
 import './proto.css'
 
@@ -29,6 +30,7 @@ export default function Home() {
           <a href="#lp-price">Pricing</a>
           <a href="#lp-faq">FAQ</a>
         </nav>
+        <span className="bc" style={{ display: 'inline-flex', gap: 6 }}><ThemePicker /></span>
         <LoginButton />
       </header>
       <main>

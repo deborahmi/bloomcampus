@@ -32,3 +32,28 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* The loader: the Bloom Campus seedling growing. It takes its colours from the theme in use. */
+.bcl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 16px;color:var(--mu,#5d7480);font-size:14px}
+.bcl-box{width:112px;height:112px;border-radius:26px;background:linear-gradient(135deg,var(--b1,#0a78c2),var(--b2,#15b3a5));display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,.14);position:relative}
+.bcl-box::before{content:"";position:absolute;inset:14px;border-radius:50%;background:rgba(255,255,255,.14)}
+.bcl-box svg{width:80px;height:80px;position:relative;overflow:visible}
+.bcl-stem,.bcl-leaves,.bcl-bud{transform-box:fill-box;transform-origin:50% 100%}
+.bcl-stem{animation:bcl-stem 3s ease-in-out var(--bcl-d,0s) infinite}
+.bcl-leaves{animation:bcl-leaves 3s ease-in-out var(--bcl-d,0s) infinite}
+.bcl-bud{animation:bcl-bud 3s ease-in-out var(--bcl-d,0s) infinite}
+.bcl-over{position:fixed;inset:0;z-index:40;padding:0;background:color-mix(in srgb,var(--bg,#f5f8fa) 78%,transparent)}
+@keyframes bcl-stem{0%,6%{transform:scaleY(0)}28%,82%{transform:scaleY(1)}98%,100%{transform:scaleY(0)}}
+@keyframes bcl-leaves{0%,18%{transform:scale(0)}46%,78%{transform:scale(1)}92%,100%{transform:scale(0)}}
+@keyframes bcl-bud{0%,36%{transform:scale(0);opacity:0}56%,74%{transform:scale(1);opacity:1}86%,100%{transform:scale(0);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bcl-stem,.bcl-leaves,.bcl-bud{animation:none}}
+
+/* The prototype's five colour themes and dark mode. The choice is kept on this device. */
+html[data-ct="0"] .bc,html[data-ct="0"] .lp{--b1:#6d4aff;--b2:#ff7a59;--sd:#1e1646}
+html[data-ct="1"] .bc,html[data-ct="1"] .lp{--b1:#0f9d58;--b2:#f4b400;--sd:#0b3d2e}
+html[data-ct="2"] .bc,html[data-ct="2"] .lp{--b1:#0a78c2;--b2:#15b3a5;--sd:#04324a}
+html[data-ct="3"] .bc,html[data-ct="3"] .lp{--b1:#e8590c;--b2:#d6336c;--sd:#3b1220}
+html[data-ct="4"] .bc,html[data-ct="4"] .lp{--b1:#334155;--b2:#0ea5e9;--sd:#0f172a}
+html[data-mode="dark"] .bc,html[data-mode="dark"] .lp{--bg:#0f1c22;--sf:#17272f;--tx:#e6f0f4;--mu:#9bb2bd;--ln:#29404a}
+html[data-mode="dark"] body,html[data-mode="dark"] .bc-page{background:#0f1c22}
+html[data-mode="dark"] .bc .card.no,html[data-mode="dark"] .bc .card.ok{background:var(--sf)}

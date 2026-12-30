@@ -4,8 +4,10 @@ import { termFees, termsAndRooms } from '@/lib/fees-data'
 import { ledger } from '@/lib/fees'
 import { naira, termName } from '@/lib/plans'
 import { FilterSelect } from '@/components/filter-select'
+import { decideTransfer } from '../money'
+import { Notice } from '../notice'
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ term?: string; class?: string; show?: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ term?: string; class?: string; show?: string; error?: string; ok?: string }> }
 
 export default async function FeesStatus({ params, searchParams }: Props) {
   const { slug } = await params
@@ -16,6 +18,10 @@ export default async function FeesStatus({ params, searchParams }: Props) {
   const term = terms.find((x) => x.id === q.term) ?? terms.find((x) => x.is_current) ?? terms[0]
   if (!term) return (<><h2>Fees Status</h2><div className="card">Add a term first, under Academics, then Academic Terms.</div></>)
   const { students, bills, paid } = await termFees(supabase, school.id, term.id, q.class || undefined)
+  const { data: waiting } = await supabase.from('payments').select('id, amount, method, reference, note, paid_at, student_id').eq('school_id', school.id).eq('status', 'pending_review').order('paid_at')
+  const { data: names } = waiting?.length ? await supabase.from('students').select('id, first_name, surname').in('id', waiting.map((w) => w.student_id)) : { data: [] }
+  const who = new Map((names ?? []).map((n) => [n.id, `${n.first_name} ${n.surname}`]))
+  const transfers = (waiting ?? []).filter((w) => w.method === 'bank_transfer')
   const rows = students.map((s) => ({ s, book: ledger(s, bills, paid) }))
   const owing = rows.filter((r) => r.book.balance > 0)
   const clear = rows.filter((r) => r.book.balance <= 0)
@@ -27,6 +33,8 @@ export default async function FeesStatus({ params, searchParams }: Props) {
   return (
     <>
       <h2>Fees Status</h2>
+      <Notice error={q.error} />
+      {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
       <div className="note">Fully paid students and defaulters. A defaulter is anyone with an unpaid compulsory fee. Optional bills do not count.</div>
       <div className="stats">
         <div className="stat">Fully paid<b>{clear.length}</b></div>
@@ -57,13 +65,53 @@ export default async function FeesStatus({ params, searchParams }: Props) {
                   <td>{room.get(s.classroom_id) ?? '—'}</td>
                   <td>{book.pct}% of compulsory fees</td>
                   <td>{naira(book.balance)}</td>
-                  <td>{canFinance ? <Link href={`/school/${slug}/pay2?term=${term.id}&student=${s.id}`}>{book.left > 0 ? 'Record payment' : 'View'}</Link> : null}</td>
+                  <td>{canFinance ? <Link href={`/school/${slug}/inv?term=${term.id}&student=${s.id}`}>{book.left > 0 ? 'Record payment' : 'View'}</Link> : null}</td>
                 </tr>
               ))}
               {!list.length ? <tr><td colSpan={5} className="hint">{showPaid ? 'No one has fully paid yet.' : 'No defaulters. 🎉'}</td></tr> : null}
             </tbody>
           </table>
         </div>
+      </div>
+      <div className="card">
+        <b>Bank transfers to validate</b> <span className="hint">({transfers.length} pending)</span>
+        {transfers.length ? (
+          <div className="tw">
+            <table>
+              <thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Teller No. / Ref.</th><th>Details</th><th></th></tr></thead>
+              <tbody>
+                {transfers.map((w) => (
+                  <tr key={w.id}>
+                    <td>{w.paid_at.slice(0, 10)}</td>
+                    <td>{who.get(w.student_id) ?? '—'}</td>
+                    <td>{naira(w.amount)}</td>
+                    <td>{w.reference ?? '—'}</td>
+                    <td>{w.note ?? '—'}</td>
+                    <td>
+                      {canFinance ? (
+                        <>
+                          <form action={decideTransfer} style={{ display: 'inline' }}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={w.id} />
+                            <input type="hidden" name="decision" value="confirm" />
+                            <button className="lnk">Confirm</button>
+                          </form>
+                          {' · '}
+                          <form action={decideTransfer} style={{ display: 'inline' }}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={w.id} />
+                            <input type="hidden" name="decision" value="reject" />
+                            <button className="lnk">Reject</button>
+                          </form>
+                        </>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="hint" style={{ margin: '6px 0 0' }}>No transfers waiting. Check your bank statement before confirming one.</p>}
       </div>
     </>
   )

@@ -10,18 +10,13 @@ export const getSchool = cache(async (slug: string) => {
   const supabase = await createClient()
   const { data: auth } = await supabase.auth.getClaims()
   if (!auth?.claims) redirect('/login')
-  const { data: school } = await supabase
-    .from('schools')
-    .select('id, name, slug, plan, status, levels, boarding_mode, group_id, branch_name')
-    .eq('slug', slug)
-    .maybeSingle()
+  // One round trip: the school, this person's roles in it, and whether they are the Bloom Campus owner.
+  const { data: found } = await supabase.rpc('school_context', { p_slug: slug })
+  const context = found as { school: unknown; roles: string[]; owner: boolean } | null
+  const school = context?.school
   if (!school) redirect('/dashboard')
-  const [{ data: mine }, { data: owner }] = await Promise.all([
-    supabase.from('memberships').select('role').eq('school_id', school.id).eq('user_id', auth.claims.sub).eq('status', 'active'),
-    supabase.rpc('is_platform_owner'),
-  ])
-  const roles = (mine ?? []).map((m) => m.role as string)
-  const isOwner = owner === true
+  const roles = context.roles ?? []
+  const isOwner = context.owner === true
   return {
     supabase,
     school: school as { id: string; name: string; slug: string; plan: string; status: string; levels: string[]; boarding_mode: string; group_id: string | null; branch_name: string | null },

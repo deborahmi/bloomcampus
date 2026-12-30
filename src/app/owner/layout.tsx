@@ -3,12 +3,15 @@ import { requireOwner } from '@/lib/auth'
 import { ownerMenu } from '@/lib/menu'
 import { SideNav } from '@/components/side-nav'
 import { Brand } from '@/components/brand'
+import { Busy } from '@/components/busy'
+import { ThemePicker } from '@/components/theme-picker'
+import { Loader } from '@/components/loader'
 import '../proto.css'
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="bc bc-page">
-      <Suspense fallback={<p style={{ padding: 16 }}>Loading…</p>}>
+      <Suspense fallback={<Loader />}>
         <Shell>{children}</Shell>
       </Suspense>
     </div>
@@ -21,11 +24,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <>
       <div className="top">
         <Brand />
-        <div className="tabs"><span className="tab on">Bloom Campus owner</span></div>
+        <div className="tabs"><ThemePicker /><span className="tab on">Bloom Campus owner</span></div>
       </div>
       <div className="shell">
         <SideNav groups={ownerMenu()} />
-        <section className="mp">{children}</section>
+        <section className="mp"><Busy>{children}</Busy></section>
       </div>
     </>
   )

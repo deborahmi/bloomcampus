@@ -9,7 +9,7 @@ const METHOD: Record<string, string> = { cash: 'Cash', pos: 'POS', bank_transfer
 
 export default async function Receipt({ params }: Props) {
   const { slug, id } = await params
-  const { supabase, school } = await getSchool(slug)
+  const { supabase, school, canFinance } = await getSchool(slug)
   const { data: p } = await supabase.from('payments').select('id, amount, method, status, reference, note, paid_at, student_id').eq('school_id', school.id).eq('id', id).maybeSingle()
   if (!p) redirect(`/school/${slug}`)
   const [{ data: receipt }, { data: shares }, { data: student }, { data: prof }] = await Promise.all([
@@ -23,12 +23,13 @@ export default async function Receipt({ params }: Props) {
   const text = (k: string) => (typeof profile[k] === 'string' ? (profile[k] as string) : '')
   const c1 = text('c1') || '#0a78c2'
   const c2 = text('c2') || '#15b3a5'
+  if (p.status === 'pending_review' || p.status === 'rejected') redirect(`/school/${slug}`)
   const cancelled = p.status !== 'success' || receipt?.is_void
   return (
     <>
       <div className="noprint">
         <h2>Receipt</h2>
-        <p><Link href={`/school/${slug}/pay2?student=${p.student_id}`}>← Back to the student’s invoice</Link></p>
+        <p>{canFinance ? <Link href={`/school/${slug}/inv?student=${p.student_id}`}>← Back to the student’s invoice</Link> : <Link href={`/school/${slug}/srcpt`}>← All my receipts</Link>}</p>
         <p><PrintButton /></p>
       </div>
       <div className="rc" style={{ maxWidth: 520, padding: 0, overflow: 'hidden' }}>

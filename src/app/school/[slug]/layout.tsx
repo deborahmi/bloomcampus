@@ -5,6 +5,9 @@ import { schoolMenu } from '@/lib/menu'
 import { SideNav } from '@/components/side-nav'
 import { Brand } from '@/components/brand'
 import { BranchPicker } from '@/components/branch-picker'
+import { Busy } from '@/components/busy'
+import { ThemePicker } from '@/components/theme-picker'
+import { Loader } from '@/components/loader'
 import '../../proto.css'
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> }
@@ -12,7 +15,7 @@ type Props = { children: React.ReactNode; params: Promise<{ slug: string }> }
 export default function SchoolLayout({ children, params }: Props) {
   return (
     <div className="bc bc-page">
-      <Suspense fallback={<p style={{ padding: 16 }}>Loading…</p>}>
+      <Suspense fallback={<Loader />}>
         <Shell params={params}>{children}</Shell>
       </Suspense>
     </div>
@@ -31,6 +34,7 @@ async function Shell({ children, params }: Props) {
         {sisters && sisters.length > 1 ? <BranchPicker current={slug} branches={sisters.map((b) => ({ slug: b.slug, label: b.branch_name ? `${b.branch_name} branch` : b.name }))} /> : null}
         <span className="hint">{school.name}</span>
         <div className="tabs">
+          <ThemePicker />
           <Link className="tab on" href={`/school/${slug}`}>{isOwner ? 'School portal' : 'My portal'}</Link>
           <Link className="tab" href={`/s/${slug}`}>Public portfolio</Link>
           {isOwner ? <Link className="tab" href="/owner">Owner portal</Link> : null}
@@ -38,7 +42,7 @@ async function Shell({ children, params }: Props) {
       </div>
       <div className="shell">
         <SideNav groups={schoolMenu(slug, roles, isOwner, school.boarding_mode)} />
-        <section className="mp">{children}</section>
+        <section className="mp"><Busy>{children}</Busy></section>
       </div>
     </>
   )

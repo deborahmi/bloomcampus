@@ -4,8 +4,8 @@ export function Brand() {
       <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
         <defs>
           <linearGradient id="bcg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#0a84c8" />
-            <stop offset="1" stopColor="#15b3a5" />
+            <stop offset="0" style={{ stopColor: 'var(--b1, #0a84c8)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--b2, #15b3a5)' }} />
           </linearGradient>
         </defs>
         <rect width="40" height="40" rx="10" fill="url(#bcg)" />

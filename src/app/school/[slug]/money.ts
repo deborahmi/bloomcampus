@@ -4,6 +4,9 @@ import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { autoAllocate, ledger, RULES } from '@/lib/fees'
 import { termFees } from '@/lib/fees-data'
+import { readBank } from '@/lib/bank'
+import { keyWorks } from '@/lib/paystack'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 function back(slug: string, page: string, error?: string, ok?: string): never {
@@ -64,7 +67,7 @@ export async function recordPayment(fd: FormData) {
   const slug = t(fd, 'slug')
   const term = t(fd, 'term_id')
   const student = t(fd, 'student_id')
-  const page = `pay2?term=${term}&student=${student}`
+  const page = `inv?term=${term}&student=${student}`
   const { supabase, school } = await getSchool(slug)
   const amount = Math.round(Number(t(fd, 'amount')) * 100) / 100
   const method = t(fd, 'method')
@@ -104,4 +107,49 @@ export async function saveRules(fd: FormData) {
   const rules = Object.fromEntries(RULES.map(([key, , byDefault]) => [key, [0, 25, 50, 75, 100].includes(Number(t(fd, key))) ? Number(t(fd, key)) : byDefault]))
   const { error, data } = await supabase.from('schools').update({ profile: { ...((row?.profile ?? {}) as object), rules } }).eq('id', school.id).select('id')
   back(slug, 'frules', error || !data?.length ? 'Only the school admin can change the fee rules.' : undefined, 'Fee rules saved.')
+}
+
+// ---------- payments waiting to be checked ----------
+export async function decideTransfer(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school, canFinance } = await getSchool(slug)
+  if (!canFinance) back(slug, 'feestat', denied)
+  const id = t(fd, 'id')
+  if (t(fd, 'decision') === 'confirm') {
+    const { data: number, error } = await supabase.rpc('confirm_payment', { p_payment: id })
+    back(slug, 'feestat', error || !number ? 'That payment could not be confirmed.' : undefined, `Payment confirmed. Receipt ${number} is ready.`)
+  }
+  const { error, data } = await supabase.from('payments').update({ status: 'rejected' }).eq('school_id', school.id).eq('id', id).eq('status', 'pending_review').select('id')
+  back(slug, 'feestat', error || !data?.length ? 'That payment could not be rejected.' : undefined, 'Transfer rejected. It does not count towards the student’s fees.')
+}
+
+// ---------- the school's own bank account and Paystack ----------
+export async function saveSchoolBank(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const { bank, error } = readBank((k) => t(fd, k), true)
+  if (!bank) back(slug, 'pay', error)
+  const res = await supabase.from('school_pay_settings').upsert({ school_id: school.id, ...bank }).select('school_id')
+  back(slug, 'pay', res.error || !res.data?.length ? 'Only the school admin can change payment settings.' : undefined, 'Bank account saved. Parents see it when they pay by transfer.')
+}
+
+export async function saveSchoolPaystack(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { school, canAdmin } = await getSchool(slug)
+  if (!canAdmin) back(slug, 'pay', 'Only the school admin can change payment settings.')
+  const key = t(fd, 'paystack_secret')
+  const remove = t(fd, 'remove') === 'yes'
+  if (!remove && !/^sk_(test|live)_[A-Za-z0-9]+$/.test(key)) back(slug, 'pay', 'That is not a Paystack secret key. It starts with sk_test_ or sk_live_. Do not use the public key (pk_).')
+  if (!remove) {
+    const check = await keyWorks(key)
+    if (!check.ok) back(slug, 'pay', `The key was not saved. ${check.reason}`)
+  }
+  let admin
+  try {
+    admin = createAdminClient()
+  } catch {
+    back(slug, 'pay', 'The key cannot be saved yet: the server is missing its secret key.')
+  }
+  const { error } = await admin.from('school_secrets').upsert({ school_id: school.id, paystack_secret: remove ? null : key, updated_at: new Date().toISOString() })
+  back(slug, 'pay', error ? 'The key could not be saved. Please try again.' : undefined, remove ? 'Paystack is disconnected. Parents can still pay by bank transfer.' : key.startsWith('sk_live_') ? 'Paystack is connected with your live key. Parents can now pay online.' : 'Paystack is connected with your test key. No real money moves until you save the live key.')
 }

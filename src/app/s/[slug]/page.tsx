@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { LoginButton } from '@/components/login'
+import { Loader } from '@/components/loader'
 import '../../proto.css'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -12,7 +13,7 @@ const MODE: Record<string, string> = { day: 'Day school', boarding: 'Boarding sc
 export default function PublicSchool({ params }: Props) {
   return (
     <div className="bc bc-page">
-      <Suspense fallback={<p style={{ padding: 16 }}>Loading…</p>}>
+      <Suspense fallback={<Loader />}>
         <Site params={params} />
       </Suspense>
     </div>

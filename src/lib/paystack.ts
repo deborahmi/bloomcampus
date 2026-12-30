@@ -13,6 +13,16 @@ export async function platformKey(): Promise<string | null> {
   return process.env.PAYSTACK_SECRET_KEY || null
 }
 
+// A school's own Paystack key, for parents paying fees to that school.
+export async function schoolKey(schoolId: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().from('school_secrets').select('paystack_secret').eq('school_id', schoolId).maybeSingle()
+    return data?.paystack_secret || null
+  } catch {
+    return null
+  }
+}
+
 // Safe to show on screen: which kind of key it is and its last four characters.
 export function describeKey(key: string | null) {
   if (!key) return null

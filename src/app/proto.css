@@ -8,7 +8,7 @@
   .tab.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;border-color:transparent}
   #mb{display:none}
   .shell{display:flex;min-height:calc(100vh - 56px)}
-  .side{width:240px;background:#04324a;overflow-y:auto;padding:8px 0;flex-shrink:0}
+  .side{width:240px;background:var(--sd,#04324a);overflow-y:auto;padding:8px 0;flex-shrink:0}
   .side a,.side button{display:block;width:100%;text-align:left;padding:9px 18px;color:#fff;text-decoration:none;font-size:15px;cursor:pointer;background:none;border:0;font-family:inherit}
   .side a.on{background:rgba(255,255,255,.14);border-left:4px solid var(--b2);padding-left:14px}
   .side .gh{font-weight:700;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.15)}
