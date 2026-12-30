@@ -1,6 +1,6 @@
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
-import { addSubjects, deleteSubject, setSubjectStatus } from '../actions'
+import { addSubjects, deleteSubject, renameSubject, setSubjectStatus } from '../actions'
 import { Notice } from '../notice'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> }
@@ -57,6 +57,15 @@ export default async function Subjects({ params, searchParams }: Props) {
                     <td>
                       {canManage ? (
                         <>
+                          <Modal label="Edit" title="Edit subject" className="lnk">
+                            <form action={renameSubject}>
+                              <input type="hidden" name="slug" value={slug} />
+                              <input type="hidden" name="id" value={s.id} />
+                              <label>Subject</label>
+                              <input name="name" type="text" defaultValue={s.name} aria-label="Subject name" required />
+                              <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>
+                            </form>
+                          </Modal>{' · '}
                           <form action={setSubjectStatus}>
                             <input type="hidden" name="slug" value={slug} />
                             <input type="hidden" name="id" value={s.id} />

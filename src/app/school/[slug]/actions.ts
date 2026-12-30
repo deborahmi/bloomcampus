@@ -370,3 +370,115 @@ export async function deleteParent(fd: FormData) {
   const { error } = await supabase.from('parents').delete().eq('school_id', school.id).eq('id', id)
   back(slug, 'parents', why(error))
 }
+
+// ---------- editing what already exists ----------
+export async function updateTerm(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const starts = t(fd, 'starts_on')
+  const ends = t(fd, 'ends_on')
+  if (!starts || !ends) back(slug, 'terms', 'Enter both dates.')
+  if (ends <= starts) back(slug, 'terms', 'The term must end after it starts.')
+  const { error, data } = await supabase.from('terms').update({ starts_on: starts, ends_on: ends, next_term_begins: orNull(t(fd, 'next_term_begins')) }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, 'terms', error || !data?.length ? 'The term could not be changed.' : undefined)
+}
+
+export async function renameSubject(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const name = t(fd, 'name')
+  if (!name) back(slug, 'subj', 'Enter the subject’s name.')
+  const { error, data } = await supabase.from('subjects').update({ name }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, 'subj', error ? why(error, 'Another subject already has that name.') : !data?.length ? 'The subject could not be changed.' : undefined)
+}
+
+const KIND_PAGE: Record<string, string> = { teacher: 'teach', accountant: 'acct', admin: 'admins' }
+
+export async function saveStaff(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const id = t(fd, 'id')
+  const here = `staff/${id}`
+  const { supabase, school, canAdmin, canFinance } = await getSchool(slug)
+  const { data: person } = await supabase.from('staff').select('id, user_id, kind').eq('school_id', school.id).eq('id', id).maybeSingle()
+  if (!person) back(slug, 'teach', 'That member of staff no longer exists.')
+  const surname = t(fd, 'surname')
+  const firstName = t(fd, 'first_name')
+  if (!surname || !firstName) back(slug, here, 'Enter the surname and first name.')
+  const email = t(fd, 'email').toLowerCase()
+  const password = String(fd.get('password') ?? '')
+  if (password && password.length < 8) back(slug, here, 'The password must be at least 8 characters.')
+  const account = readBank((k) => t(fd, k))
+  if (account.error) back(slug, here, account.error)
+  const section = ['all', 'nursery_primary', 'secondary'].includes(t(fd, 'section')) ? t(fd, 'section') : 'all'
+  const kind = KIND_PAGE[t(fd, 'kind')] ? t(fd, 'kind') : person.kind
+
+  const { error, data } = await supabase.from('staff').update({
+    title: orNull(t(fd, 'title')), surname, first_name: firstName, phone: orNull(t(fd, 'phone')), email: orNull(email), address: orNull(t(fd, 'address')),
+    position: t(fd, 'position') || 'Teacher', section, kind,
+  }).eq('school_id', school.id).eq('id', id).select('id')
+  if (error || !data?.length) back(slug, here, 'Only the school’s management can change staff details.')
+
+  if (canFinance && fd.has('salary')) {
+    const pay = await supabase.from('staff_pay').upsert({
+      staff_id: id, school_id: school.id, salary: Math.max(0, Number(t(fd, 'salary')) || 0), pay_period: ['week', 'month', 'year'].includes(t(fd, 'pay_period')) ? t(fd, 'pay_period') : 'month',
+      tax_id: orNull(t(fd, 'tax_id')), bank_name: account.bank?.bank_name ?? null, account_number: account.bank?.account_number ?? null, account_name: account.bank?.account_name ?? null,
+    })
+    if (pay.error) back(slug, here, 'The details were saved, but the salary and bank account were not.')
+  }
+
+  // Roles and sign-ins are the school admin's to give.
+  if (canAdmin && fd.has('roles_shown')) {
+    const wanted = fd.getAll('roles').map(String).filter((r) => STAFF_ROLES.includes(r))
+    let userId = person.user_id as string | null
+    if ((wanted.length || password) && !userId) {
+      if (!email || password.length < 8) back(slug, here, 'To give a role, this person needs a sign-in: enter their email and a starting password of 8 characters or more.')
+      let admin
+      try { admin = createAdminClient() } catch { back(slug, here, 'Sign-ins cannot be created yet: the server is missing its secret key.') }
+      const made = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+      if (made.error || !made.data.user) back(slug, here, /already/i.test(made.error?.message ?? '') ? 'An account with that email already exists.' : 'The sign-in could not be created.')
+      userId = made.data.user.id
+      const link = await supabase.from('staff').update({ user_id: userId }).eq('id', id)
+      if (link.error) { await admin.auth.admin.deleteUser(userId); back(slug, here, 'The sign-in could not be linked to this person.') }
+    } else if (password && userId) {
+      let admin
+      try { admin = createAdminClient() } catch { back(slug, here, 'The password cannot be changed yet: the server is missing its secret key.') }
+      const changed = await admin.auth.admin.updateUserById(userId, { password })
+      if (changed.error) back(slug, here, 'The password could not be changed.')
+    }
+    if (userId) {
+      const { data: have } = await supabase.from('memberships').select('id, role, status').eq('school_id', school.id).eq('user_id', userId)
+      const active = (have ?? []).filter((m) => m.status === 'active').map((m) => m.role as string)
+      if (wanted.includes('principal') && !active.includes('principal')) {
+        const { count } = await supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('school_id', school.id).eq('role', 'principal').eq('status', 'active')
+        if (count) back(slug, here, 'This school already has a principal. A school has one principal and any number of vice principals.')
+      }
+      // The school admin role itself is never added or removed here.
+      const drop = (have ?? []).filter((m) => m.role !== 'admin' && m.role !== 'student' && !wanted.includes(m.role as string)).map((m) => m.id)
+      if (drop.length) await supabase.from('memberships').delete().in('id', drop)
+      const add = wanted.filter((r) => !(have ?? []).some((m) => m.role === r))
+      if (add.length) {
+        const res = await supabase.from('memberships').insert(add.map((role) => ({ school_id: school.id, user_id: userId, role, section })))
+        if (res.error) back(slug, here, 'The details were saved, but the roles could not be changed.')
+      }
+      await supabase.from('memberships').update({ status: 'active', section }).eq('school_id', school.id).eq('user_id', userId).in('role', wanted)
+    }
+  }
+  back(slug, KIND_PAGE[kind] ?? 'teach')
+}
+
+// ---------- promotion ----------
+export async function promoteStudents(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const from = t(fd, 'from')
+  const to = t(fd, 'to')
+  const page = `promo?from=${from}`
+  const { supabase, school } = await getSchool(slug)
+  const ids = fd.getAll('student').map(String).filter(Boolean)
+  if (!ids.length) back(slug, page, 'Tick at least one student.')
+  if (!to) back(slug, page, 'Choose where the ticked students are going.')
+  if (to === from) back(slug, page, 'Choose a different class from the one they are in.')
+  const change = to === 'leave' ? { status: 'inactive' } : { classroom_id: to }
+  const { error, data } = await supabase.from('students').update(change).eq('school_id', school.id).eq('classroom_id', from).in('id', ids).select('id')
+  if (error || !data?.length) back(slug, page, 'The students could not be moved. Only the school’s management can promote students.')
+  redirect(`/school/${slug}/${page}&ok=${encodeURIComponent(to === 'leave' ? `${data.length} student(s) marked as left the school. Their records and results are kept.` : `${data.length} student(s) moved.`)}`)
+}

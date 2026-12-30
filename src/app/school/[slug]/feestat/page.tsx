@@ -1,3 +1,4 @@
+import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termFees, termsAndRooms } from '@/lib/fees-data'
@@ -35,6 +36,7 @@ export default async function FeesStatus({ params, searchParams }: Props) {
       <h2>Fees Status</h2>
       <Notice error={q.error} />
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
+      <p><ExportLink slug={slug} what="feestat" query={{ term: term.id, class: q.class }} /></p>
       <div className="note">Fully paid students and defaulters. A defaulter is anyone with an unpaid compulsory fee. Optional bills do not count.</div>
       <div className="stats">
         <div className="stat">Fully paid<b>{clear.length}</b></div>

@@ -1,6 +1,6 @@
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
-import { addTerm, deleteTerm, setCurrentTerm } from '../actions'
+import { addTerm, deleteTerm, setCurrentTerm, updateTerm } from '../actions'
 import { Notice } from '../notice'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> }
@@ -12,7 +12,7 @@ export default async function Terms({ params, searchParams }: Props) {
   const { supabase, school, canManage } = await getSchool(slug)
   const { data: terms } = await supabase
     .from('terms')
-    .select('id, session_year, term_no, starts_on, ends_on, is_current')
+    .select('id, session_year, term_no, starts_on, ends_on, next_term_begins, is_current')
     .eq('school_id', school.id)
     .order('session_year')
     .order('term_no')
@@ -69,6 +69,19 @@ export default async function Terms({ params, searchParams }: Props) {
                             </form>{' · '}
                           </>
                         ) : null}
+                        <Modal label="Edit" title={`Edit ${name(t)}`} className="lnk">
+                          <form action={updateTerm}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={t.id} />
+                            <label>Start</label>
+                            <input name="starts_on" type="date" defaultValue={t.starts_on} aria-label="Start" required />
+                            <label>End</label>
+                            <input name="ends_on" type="date" defaultValue={t.ends_on} aria-label="End" required />
+                            <label>Next term begins (optional)</label>
+                            <input name="next_term_begins" type="date" defaultValue={t.next_term_begins ?? ''} aria-label="Next term begins" />
+                            <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>
+                          </form>
+                        </Modal>{' · '}
                         <form action={deleteTerm}>
                           <input type="hidden" name="slug" value={slug} />
                           <input type="hidden" name="id" value={t.id} />

@@ -1,3 +1,4 @@
+import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { naira } from '@/lib/plans'
@@ -36,6 +37,7 @@ export default async function PaymentLog({ params, searchParams }: Props) {
       <h2>Payment Log</h2>
       <Notice error={q.error} />
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
+      <p><ExportLink slug={slug} what="paylog" /></p>
       <div className="note">Every payment in the order it happened. Confirmed payments have a receipt.</div>
       <div className="stats">
         <div className="stat">Money received (shown)<b>{naira(total())}</b></div>

@@ -1,3 +1,4 @@
+import { ExportLink } from '@/components/export-link'
 import { getSchool } from '@/lib/school'
 import { termFees, termsAndRooms } from '@/lib/fees-data'
 import { ledger, RULES, rulesOf } from '@/lib/fees'
@@ -26,6 +27,7 @@ export default async function FeesClearance({ params, searchParams }: Props) {
   return (
     <>
       <h2>Fees Clearance</h2>
+      <p><ExportLink slug={slug} what="fees" query={{ term: term.id, class: q.class }} /></p>
       <div className="note">Nothing to fill in here. Every student’s clearance is worked out from what has been paid and your Fee Rules, and it updates the moment a payment is confirmed.</div>
       <div className="stats">
         <div className="stat">Fully cleared<b>{n((p) => p >= 100)}</b></div>

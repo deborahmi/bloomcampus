@@ -1,3 +1,5 @@
+import { ExportLink } from '@/components/export-link'
+import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
 import { BankFields } from '@/components/bank-fields'
@@ -83,6 +85,7 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
           </Modal>
         </p>
       ) : null}
+      {canManage ? <p><ExportLink slug={slug} what="staff" query={{ kind }} /></p> : null}
       <div className="card">
         <div className="tw">
           <table>
@@ -106,6 +109,7 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
                     <td>{s.user_id ? <span className="ok">Yes</span> : 'No'}</td>
                     {canAdmin ? <td>{p ? `₦${Number(p.salary).toLocaleString('en-NG')} / ${p.pay_period}` : '—'}</td> : null}
                     <td>
+                      {canManage ? <><Link href={`/school/${slug}/staff/${s.id}`}>Edit</Link>{!roles.includes('admin') ? ' · ' : ''}</> : null}
                       {canManage && !roles.includes('admin') ? (
                         <form action={setStaffStatus}>
                           <input type="hidden" name="slug" value={slug} />

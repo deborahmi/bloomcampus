@@ -1,3 +1,4 @@
+import { ExportLink } from '@/components/export-link'
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
 import { TableSearch } from '@/components/table-search'
@@ -34,6 +35,7 @@ export default async function Parents({ params, searchParams }: Props) {
         </div>
         <p className="hint" style={{ margin: '10px 0 0' }}>{classId ? `Parents in ${room.get(classId) ?? 'this class'}` : 'All parents'}: <b>{rows.length}</b></p>
       </div>
+      <p><ExportLink slug={slug} what="parents" /></p>
       {canManage ? (
         <p>
           <Modal label="+ New parent" title="Add Parent">

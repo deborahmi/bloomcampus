@@ -1,3 +1,4 @@
+import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { cap } from '@/lib/plans'
@@ -58,6 +59,7 @@ export default async function Students({ params, searchParams }: Props) {
         </div>
         <p className="hint" style={{ margin: '10px 0 0' }}>Total: <b>{students?.length ?? 0}</b> students</p>
       </div>
+      <p><ExportLink slug={slug} what="students" query={{ class: classId }} /></p>
       <div className="card">
         <div className="tw">
           <table id="students">
