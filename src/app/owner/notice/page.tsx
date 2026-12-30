@@ -18,7 +18,7 @@ export default async function PortalNotices({ searchParams }: { searchParams: Pr
       <h2>Portal Notices</h2>
       {q.error ? <p role="alert" className="card no">{q.error}</p> : null}
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
-      <div className="note">Notices from Bloom Campus to schools: maintenance, new features, renewal reminders. Each school’s own management posts that school’s notices to its classes.</div>
+      <div className="note">Only you post portal notices. Send one to every school or to chosen schools, and to everyone, staff only or school admins only. Schools can read them but cannot post.</div>
       <div className="card">
         <Modal label="+ New notice" title="New notice" wide>
           <form action={postNotice}>

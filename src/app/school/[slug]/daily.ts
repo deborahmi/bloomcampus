@@ -10,24 +10,6 @@ function back(slug: string, page: string, error?: string, ok?: string): never {
 }
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
 
-// ---------- portal notices ----------
-export async function saveNotice(fd: FormData) {
-  const slug = t(fd, 'slug')
-  const { supabase, school, userId } = await getSchool(slug)
-  const title = t(fd, 'title')
-  const body = t(fd, 'body')
-  if (!title || !body) back(slug, 'notice', 'Enter a title and the notice.')
-  const { error } = await supabase.from('notices').insert({ school_id: school.id, title, body, classroom_id: t(fd, 'classroom_id') || null, expires_on: isDay(t(fd, 'expires_on')) ? t(fd, 'expires_on') : null, created_by: userId })
-  back(slug, 'notice', error ? 'Only the school’s management can post notices.' : undefined)
-}
-
-export async function deleteNotice(fd: FormData) {
-  const slug = t(fd, 'slug')
-  const { supabase, school } = await getSchool(slug)
-  const { error, data } = await supabase.from('notices').delete().eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
-  back(slug, 'notice', error || !data?.length ? 'Only the school’s management can remove notices.' : undefined)
-}
-
 // ---------- homework ----------
 export async function saveHomework(fd: FormData) {
   const slug = t(fd, 'slug')
