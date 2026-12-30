@@ -129,3 +129,22 @@ export async function removePaystack() {
   await createAdminClient().from('platform_secrets').update({ paystack_secret: null, updated_at: new Date().toISOString() }).eq('id', true)
   redirect(`/owner/spay?ok=${encodeURIComponent('Paystack is disconnected. Schools can still pay by bank transfer.')}`)
 }
+
+// ---------- notices from Bloom Campus to schools ----------
+export async function postNotice(fd: FormData) {
+  const supabase = await requireOwner()
+  const title = text(fd, 'title')
+  const body = text(fd, 'body')
+  if (!title || !body) redirect(`/owner/notice?error=${encodeURIComponent('Add a title and a message.')}`)
+  const schools = fd.getAll('schools').map(String).filter((id) => /^[0-9a-f-]{36}$/.test(id))
+  const audience = text(fd, 'audience')
+  const expires = text(fd, 'expires_on')
+  const { error } = await supabase.from('platform_notices').insert({ title, body, audience: ['staff', 'admins'].includes(audience) ? audience : 'everyone', school_ids: schools.length ? schools : null, expires_on: /^\d{4}-\d{2}-\d{2}$/.test(expires) ? expires : null })
+  redirect(`/owner/notice?${error ? `error=${encodeURIComponent('The notice could not be posted.')}` : `ok=${encodeURIComponent('Notice posted.')}`}`)
+}
+
+export async function deleteNotice(fd: FormData) {
+  const supabase = await requireOwner()
+  await supabase.from('platform_notices').delete().eq('id', text(fd, 'id'))
+  redirect('/owner/notice')
+}

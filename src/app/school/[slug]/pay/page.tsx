@@ -1,7 +1,9 @@
 import { getSchool } from '@/lib/school'
 import { describeKey, schoolKey } from '@/lib/paystack'
 import { BankFields } from '@/components/bank-fields'
-import { saveSchoolBank, saveSchoolPaystack } from '../money'
+import { ACCOUNT_COLUMNS, bankLine, type Account } from '@/lib/bank'
+import { Modal } from '@/components/modal'
+import { mainSchoolAccount, removeSchoolAccount, saveSchoolAccount, saveSchoolPaystack } from '../money'
 import { Notice } from '../notice'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; ok?: string }> }
@@ -11,10 +13,21 @@ export default async function PaymentSettings({ params, searchParams }: Props) {
   const q = await searchParams
   const { supabase, school, canAdmin, canFinance } = await getSchool(slug)
   if (!canFinance) return (<><h2>Payment Settings</h2><div className="card">You do not have access to payment settings.</div></>)
-  const [{ data: bank }, paystack] = await Promise.all([
-    supabase.from('school_pay_settings').select('bank_name, account_number, account_name').eq('school_id', school.id).maybeSingle(),
+  const [{ data: banks }, paystack] = await Promise.all([
+    supabase.from('school_bank_accounts').select(ACCOUNT_COLUMNS).eq('school_id', school.id).order('is_main', { ascending: false }).order('label'),
     schoolKey(school.id).then(describeKey),
   ])
+  const accounts = (banks ?? []) as Account[]
+  const form = (a?: Account) => (
+    <form action={saveSchoolAccount}>
+      <input type="hidden" name="slug" value={slug} />
+      {a ? <input type="hidden" name="id" value={a.id} /> : null}
+      <label htmlFor={`${a?.id ?? 'new'}-lb`}>What is this account for?</label>
+      <input id={`${a?.id ?? 'new'}-lb`} name="label" type="text" placeholder="School fees, PTA, Excursion…" defaultValue={a?.label ?? ''} required />
+      <BankFields id={a?.id ?? 'new'} value={a} required />
+      <p style={{ margin: '12px 0 0' }}><button className="btn">Save bank account</button></p>
+    </form>
+  )
   return (
     <>
       <h2>Payment Settings</h2>
@@ -40,13 +53,45 @@ export default async function PaymentSettings({ params, searchParams }: Props) {
             </form>
           ) : null}
         </div>
-        <form action={saveSchoolBank} className="card">
-          <input type="hidden" name="slug" value={slug} />
-          <b>Bank account for transfers</b>
-          <p className="hint" style={{ margin: '4px 0 0' }}>Parents see this when they choose “Pay by bank transfer”. The accountant confirms each transfer under Fees Status.</p>
-          <BankFields id="sch" value={bank} required />
-          <p style={{ margin: '12px 0 0' }}><button className="btn g">Save bank account</button></p>
-        </form>
+        <div className="card">
+          <b>Bank accounts for transfers</b>
+          <p className="hint" style={{ margin: '4px 0 0' }}>Add one account, or several: school fees, PTA, excursion and so on. Under Bills &amp; Fees you choose which account each bill is paid into; a bill with none chosen goes to the main account. Parents see the right account when they choose “Pay by bank transfer”.</p>
+          <div className="tw">
+            <table>
+              <thead><tr><th>Account</th><th>Bank details</th><th></th></tr></thead>
+              <tbody>
+                {accounts.map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.label} {a.is_main ? <span className="ok">Main</span> : null}</td>
+                    <td>{bankLine(a)}</td>
+                    <td>
+                      {canAdmin ? (
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <Modal label="Edit" title={`Edit ${a.label}`} className="lnk">{form(a)}</Modal>
+                          {!a.is_main ? (
+                            <form action={mainSchoolAccount}>
+                              <input type="hidden" name="slug" value={slug} />
+                              <input type="hidden" name="id" value={a.id} />
+                              <button className="lnk">Make main</button>
+                            </form>
+                          ) : null}
+                          <form action={removeSchoolAccount}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={a.id} />
+                            <button className="lnk" aria-label={`Remove ${a.label}`}>✕</button>
+                          </form>
+                        </div>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+                {!accounts.length ? <tr><td colSpan={3} className="hint">No bank account yet. Parents cannot pay by transfer until you add one.</td></tr> : null}
+              </tbody>
+            </table>
+          </div>
+          {canAdmin ? <p style={{ margin: '12px 0 0' }}><Modal label="+ Add bank account" title="Add bank account">{form()}</Modal></p> : null}
+          {paystack && accounts.length > 1 ? <p className="hint" style={{ margin: '10px 0 0' }}>Paystack pays everything into the one bank account set in your Paystack dashboard, whichever bill it is for. Only bank transfers are split between these accounts.</p> : null}
+        </div>
       </fieldset>
       {!canAdmin ? <p className="hint">Only the school admin can change these.</p> : null}
     </>

@@ -12,3 +12,11 @@ export function readBank(get: (key: string) => string, required = false): { bank
 }
 
 export const bankLine = (b: Partial<Bank> | null | undefined) => (b?.bank_name && b.account_number && b.account_name ? `${b.bank_name} · ${b.account_number} · ${b.account_name}` : '')
+
+// A school can keep several accounts (school fees, PTA, excursion…). One is the main account:
+// a bill with no account of its own is paid into the main one.
+export type Account = Bank & { id: string; label: string; is_main: boolean }
+export const ACCOUNT_COLUMNS = 'id, label, bank_name, account_number, account_name, is_main'
+export function accountFor(accountId: string | null | undefined, accounts: Account[]): Account | null {
+  return accounts.find((a) => a.id === accountId) ?? accounts.find((a) => a.is_main) ?? accounts[0] ?? null
+}

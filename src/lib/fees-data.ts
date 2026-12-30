@@ -22,7 +22,7 @@ export async function termFees(supabase: SupabaseClient, schoolId: string, termI
       if (classId) q = q.eq('classroom_id', classId)
       return q
     }),
-    supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on').eq('school_id', schoolId).eq('term_id', termId).order('compulsory', { ascending: false }).order('name'),
+    supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on, account_id').eq('school_id', schoolId).eq('term_id', termId).order('compulsory', { ascending: false }).order('name'),
   ])
   const list = (bills ?? []) as Bill[]
   const ids = list.map((b) => b.id)

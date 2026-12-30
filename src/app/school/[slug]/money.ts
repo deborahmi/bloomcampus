@@ -28,7 +28,7 @@ export async function saveBill(fd: FormData) {
   if (boarders !== '' && !(Number(boarders) >= 0)) back(slug, page, 'The boarders’ amount must be a number.')
   const row = {
     school_id: school.id, term_id: term, name, amount, amount_boarding: boarders === '' ? null : Number(boarders), compulsory: t(fd, 'compulsory') !== 'no',
-    classroom_id: t(fd, 'classroom_id') || null, applies_to: ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null,
+    classroom_id: t(fd, 'classroom_id') || null, applies_to: ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null, account_id: t(fd, 'account_id') || null,
   }
   const id = t(fd, 'id')
   const { error, data } = id ? await supabase.from('bills').update(row).eq('school_id', school.id).eq('id', id).select('id') : await supabase.from('bills').insert(row).select('id')
@@ -53,7 +53,7 @@ export async function copyBills(fd: FormData) {
   const { data: terms } = await supabase.from('terms').select('id, session_year, term_no').eq('school_id', school.id).order('session_year').order('term_no')
   const at = (terms ?? []).findIndex((x) => x.id === term)
   if (at < 1) back(slug, page, 'There is no earlier term to copy bills from.')
-  const { data: old } = await supabase.from('bills').select('name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel').eq('school_id', school.id).eq('term_id', terms![at - 1].id)
+  const { data: old } = await supabase.from('bills').select('name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel, account_id').eq('school_id', school.id).eq('term_id', terms![at - 1].id)
   const { data: have } = await supabase.from('bills').select('name, classroom_id').eq('school_id', school.id).eq('term_id', term)
   const exists = new Set((have ?? []).map((b) => `${b.name}|${b.classroom_id ?? ''}`))
   const fresh = (old ?? []).filter((b) => !exists.has(`${b.name}|${b.classroom_id ?? ''}`))
@@ -124,13 +124,37 @@ export async function decideTransfer(fd: FormData) {
 }
 
 // ---------- the school's own bank account and Paystack ----------
-export async function saveSchoolBank(fd: FormData) {
+export async function saveSchoolAccount(fd: FormData) {
   const slug = t(fd, 'slug')
   const { supabase, school } = await getSchool(slug)
+  const label = t(fd, 'label')
   const { bank, error } = readBank((k) => t(fd, k), true)
+  if (!label) back(slug, 'pay', 'Say what the account is for, for example School fees or PTA.')
   if (!bank) back(slug, 'pay', error)
-  const res = await supabase.from('school_pay_settings').upsert({ school_id: school.id, ...bank }).select('school_id')
+  const id = t(fd, 'id')
+  const { count } = await supabase.from('school_bank_accounts').select('id', { count: 'exact', head: true }).eq('school_id', school.id)
+  const res = id
+    ? await supabase.from('school_bank_accounts').update({ label, ...bank }).eq('school_id', school.id).eq('id', id).select('id')
+    : await supabase.from('school_bank_accounts').insert({ school_id: school.id, label, ...bank, is_main: !count }).select('id')
+  if (res.error?.code === '23505') back(slug, 'pay', `You already have an account called “${label}”. Give this one another name.`)
   back(slug, 'pay', res.error || !res.data?.length ? 'Only the school admin can change payment settings.' : undefined, 'Bank account saved. Parents see it when they pay by transfer.')
+}
+
+export async function mainSchoolAccount(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase } = await getSchool(slug)
+  const { data: ok, error } = await supabase.rpc('set_main_account', { p_account: t(fd, 'id') })
+  back(slug, 'pay', error || ok !== true ? 'Only the school admin can change payment settings.' : undefined, 'Main account changed. Bills with no account of their own are now paid into it.')
+}
+
+export async function removeSchoolAccount(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const { data: all } = await supabase.from('school_bank_accounts').select('id, is_main').eq('school_id', school.id)
+  const target = (all ?? []).find((a) => a.id === t(fd, 'id'))
+  if (target?.is_main && (all ?? []).length > 1) back(slug, 'pay', 'Make another account the main one first, then remove this one.')
+  const { data, error } = await supabase.from('school_bank_accounts').delete().eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, 'pay', error || !data?.length ? 'Only the school admin can change payment settings.' : undefined, 'Account removed. Its bills are now paid into the main account.')
 }
 
 export async function saveSchoolPaystack(fd: FormData) {

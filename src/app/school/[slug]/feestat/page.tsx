@@ -19,7 +19,9 @@ export default async function FeesStatus({ params, searchParams }: Props) {
   const term = terms.find((x) => x.id === q.term) ?? terms.find((x) => x.is_current) ?? terms[0]
   if (!term) return (<><h2>Fees Status</h2><div className="card">Add a term first, under Academics, then Academic Terms.</div></>)
   const { students, bills, paid } = await termFees(supabase, school.id, term.id, q.class || undefined)
-  const { data: waiting } = await supabase.from('payments').select('id, amount, method, reference, note, paid_at, student_id').eq('school_id', school.id).eq('status', 'pending_review').order('paid_at')
+  const { data: waiting } = await supabase.from('payments').select('id, amount, method, reference, note, paid_at, student_id, account_id').eq('school_id', school.id).eq('status', 'pending_review').order('paid_at')
+  const { data: banks } = await supabase.from('school_bank_accounts').select('id, label, account_number').eq('school_id', school.id)
+  const bankOf = new Map((banks ?? []).map((b) => [b.id, `${b.label} (${b.account_number})`]))
   const { data: names } = waiting?.length ? await supabase.from('students').select('id, first_name, surname').in('id', waiting.map((w) => w.student_id)) : { data: [] }
   const who = new Map((names ?? []).map((n) => [n.id, `${n.first_name} ${n.surname}`]))
   const transfers = (waiting ?? []).filter((w) => w.method === 'bank_transfer')
@@ -80,13 +82,14 @@ export default async function FeesStatus({ params, searchParams }: Props) {
         {transfers.length ? (
           <div className="tw">
             <table>
-              <thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Teller No. / Ref.</th><th>Details</th><th></th></tr></thead>
+              <thead><tr><th>Date</th><th>Student</th><th>Amount</th><th>Paid into</th><th>Teller No. / Ref.</th><th>Details</th><th></th></tr></thead>
               <tbody>
                 {transfers.map((w) => (
                   <tr key={w.id}>
                     <td>{w.paid_at.slice(0, 10)}</td>
                     <td>{who.get(w.student_id) ?? '—'}</td>
                     <td>{naira(w.amount)}</td>
+                    <td>{bankOf.get(w.account_id ?? '') ?? '—'}</td>
                     <td>{w.reference ?? '—'}</td>
                     <td>{w.note ?? '—'}</td>
                     <td>

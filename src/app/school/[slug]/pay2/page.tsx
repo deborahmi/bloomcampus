@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termFees, termsAndRooms } from '@/lib/fees-data'
 import { ledger } from '@/lib/fees'
-import { bankLine } from '@/lib/bank'
+import { ACCOUNT_COLUMNS, accountFor, bankLine, type Account } from '@/lib/bank'
 import { schoolKey } from '@/lib/paystack'
 import { naira, termName } from '@/lib/plans'
 import { FilterSelect } from '@/components/filter-select'
@@ -22,14 +22,22 @@ export default async function PayFees({ params, searchParams }: Props) {
   const { terms, rooms } = await termsAndRooms(supabase, school.id)
   const term = terms.find((x) => x.id === q.term) ?? terms.find((x) => x.is_current) ?? terms[0]
   if (!term) return (<><h2>Pay fees</h2><div className="card">Your school has not set up a term yet.</div></>)
-  const [{ students, bills, paid }, { data: history }, { data: bank }, key] = await Promise.all([
+  const [{ students, bills, paid }, { data: history }, { data: banks }, key] = await Promise.all([
     termFees(supabase, school.id, term.id),
     supabase.from('payments').select('id, amount, method, status, paid_at, receipts ( number )').eq('student_id', me.id).order('paid_at', { ascending: false }),
-    supabase.from('school_pay_settings').select('bank_name, account_number, account_name').eq('school_id', school.id).maybeSingle(),
+    supabase.from('school_bank_accounts').select(ACCOUNT_COLUMNS).eq('school_id', school.id).order('is_main', { ascending: false }).order('label'),
     schoolKey(school.id),
   ])
   const pupil = students.find((s) => s.id === me.id)
   const book = pupil ? ledger(pupil, bills, paid) : null
+  const accounts = (banks ?? []) as Account[]
+  // What is left to pay into each of the school's accounts, so a transfer goes to the right one.
+  const owed = accounts
+    .map((a) => {
+      const mine = (book?.lines ?? []).filter((l) => l.left > 0 && accountFor(l.bill.account_id, accounts)?.id === a.id)
+      return { id: a.id, label: a.label, line: bankLine(a), left: mine.reduce((n, l) => n + l.left, 0), bills: mine.map((l) => l.bill.name).join(', ') }
+    })
+    .filter((a) => a.left > 0)
   const waiting = (history ?? []).filter((h) => h.status === 'pending_review').reduce((n, h) => n + Number(h.amount), 0)
   return (
     <>
@@ -43,11 +51,12 @@ export default async function PayFees({ params, searchParams }: Props) {
           {book.lines.length ? (
             <div className="tw">
               <table>
-                <thead><tr><th>Bill</th><th>Due</th><th>Amount</th><th>Left to pay</th></tr></thead>
+                <thead><tr><th>Bill</th>{accounts.length > 1 ? <th>Paid into</th> : null}<th>Due</th><th>Amount</th><th>Left to pay</th></tr></thead>
                 <tbody>
                   {book.lines.map((l) => (
                     <tr key={l.bill.id}>
                       <td>{l.bill.name} <span className="hint">{l.bill.compulsory ? 'compulsory' : 'optional'}</span></td>
+                      {accounts.length > 1 ? <td>{accountFor(l.bill.account_id, accounts)?.label}</td> : null}
                       <td>{l.bill.due_on ?? '—'}</td>
                       <td>{naira(l.due)}</td>
                       <td>{l.left ? naira(l.left) : <span className="ok">Paid ✓</span>}</td>
@@ -61,7 +70,7 @@ export default async function PayFees({ params, searchParams }: Props) {
           {book.left > 0 ? (
             <>
               <p style={{ margin: '10px 0' }}>Left to pay: <b>{naira(book.left)}</b>{book.balance > 0 && book.balance < book.left ? <> · compulsory: <b>{naira(book.balance)}</b></> : null}{waiting ? <span className="hint"> · {naira(waiting)} is being checked by the school</span> : null}</p>
-              <PayForm slug={slug} termId={term.id} left={book.left} mustPay={book.balance} online={!!key} bank={bankLine(bank)} today={new Date().toISOString().slice(0, 10)} />
+              <PayForm slug={slug} termId={term.id} left={book.left} mustPay={book.balance} online={!!key} accounts={owed} today={new Date().toISOString().slice(0, 10)} />
             </>
           ) : null}
         </div>
