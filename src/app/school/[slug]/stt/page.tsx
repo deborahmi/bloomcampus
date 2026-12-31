@@ -21,7 +21,7 @@ export default async function MyTimetable({ params }: { params: Promise<{ slug: 
     <>
       <h2>My timetable</h2>
       <div className="card">
-        <b>{room?.name ?? 'My class'}</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
+        <b className="printonly">{school.name} · Timetable · </b><b>{room?.name ?? 'My class'}</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
         {!slots?.length ? <p className="hint">Your school has not filled in your class timetable yet.</p> : null}
         <TimetableGrid settings={(saved ?? DEFAULT_TIMES) as TimetableSettings} cell={(d, p) => {
           const slot = (slots ?? []).find((s) => s.weekday === d && s.period === p)

@@ -109,7 +109,7 @@ export default async function SchoolTimetable({ params, searchParams }: Props) {
       ) : null}
       {mine && me ? (
         <div className="card">
-          <b>My periods</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
+          <b className="printonly">{school.name} · </b><b>My periods{me ? `: ${person.get(me.id)}` : ''}</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
           <TimetableGrid settings={settings} cell={(d, p) => {
             const hits = (slots ?? []).filter((s) => s.weekday === d && s.period === p && cs.get(s.class_subject_id ?? '')?.teacher_id === me.id)
             return hits.length ? hits.map((h) => <div key={h.classroom_id}><b>{subject.get(cs.get(h.class_subject_id ?? '')?.subject_id ?? '') ?? 'Subject'}</b><br />{roomName.get(h.classroom_id)}</div>) : <span className="hint">Free</span>
@@ -119,7 +119,7 @@ export default async function SchoolTimetable({ params, searchParams }: Props) {
         <form action={saveTimetable} className="card">
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="class" value={room.id} />
-          <b>{room.name}</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
+          <b className="printonly">{school.name} · Timetable · </b><b>{room.name}</b> <span className="noprint"><PrintButton label="🖨 Print" /></span>
           {canManage && !inRoom.length ? <p className="hint">This class has no subjects yet. Open the classroom and add its subjects first.</p> : null}
           <TimetableGrid settings={settings} cell={(d, p) => {
             const slot = at(room.id, d, p)

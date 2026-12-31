@@ -13,11 +13,15 @@ function group(title: string, raw: Raw[], base: string, home: string): NavGroup 
   return { title, items: raw.map(([key, text, tag]) => ({ key: key!, text: RENAME[key!] ?? text!, href: key === home ? base : `${base}/${key}`, built: BUILT.has(key!), isNew: tag === 'NEW' })) }
 }
 
-export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean, boardingMode: string): NavGroup[] {
+// Pages a teacher only gets when they are the class teacher of some class.
+const CLASS_TEACHER_ONLY = ['report', 'subjects', 'reg', 'qr', 'students']
+
+export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean, boardingMode: string, classTeacher = true): NavGroup[] {
   const base = `/school/${slug}`
   const keys = memberRoles.map((r) => ROLE_KEY[r]).filter(Boolean)
   const all = isOwner || keys.some((k) => roles[k]?.ok === '*')
   const allowed = new Set(keys.flatMap((k) => (Array.isArray(roles[k]?.ok) ? (roles[k].ok as string[]) : [])))
+  if (!classTeacher) for (const k of CLASS_TEACHER_ONLY) allowed.delete(k)
   const out: NavGroup[] = []
   for (const k of keys) if (extra[k]) out.push(group(extra[k][0], extra[k][1], base, 'stats'))
   for (const [title, raw] of menu.groups as unknown as [string, Raw[]][]) {

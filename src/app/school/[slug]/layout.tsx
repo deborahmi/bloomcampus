@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { schoolMenu } from '@/lib/menu'
+import { classScope } from '@/lib/class-teacher'
 import { SideNav } from '@/components/side-nav'
 import { Brand } from '@/components/brand'
 import { BranchPicker } from '@/components/branch-picker'
@@ -27,12 +28,13 @@ async function Shell({ children, params }: Props) {
   const { supabase, school, roles, isOwner } = await getSchool(slug)
   // Sister branches this person may open. Row-level security already hides the ones they do not belong to.
   const { data: sisters } = school.group_id ? await supabase.from('schools').select('slug, name, branch_name').eq('group_id', school.group_id).order('created_at') : { data: null }
+  const scope = await classScope(slug)
   return (
     <>
       <div className="top">
         <Brand />
         {sisters && sisters.length > 1 ? <BranchPicker current={slug} branches={sisters.map((b) => ({ slug: b.slug, label: b.branch_name ? `${b.branch_name} branch` : b.name }))} /> : null}
-        <span className="hint">{school.name}</span>
+        <span className="hint sn">{school.name}</span>
         <div className="tabs">
           <ThemePicker />
           <Link className="tab on" href={`/school/${slug}`}>{isOwner ? 'School portal' : 'My portal'}</Link>
@@ -41,7 +43,7 @@ async function Shell({ children, params }: Props) {
         </div>
       </div>
       <div className="shell">
-        <SideNav groups={schoolMenu(slug, roles, isOwner, school.boarding_mode)} />
+        <SideNav groups={schoolMenu(slug, roles, isOwner, school.boarding_mode, scope.all || scope.rooms.length > 0)} />
         <section className="mp"><Busy>{children}</Busy></section>
       </div>
     </>

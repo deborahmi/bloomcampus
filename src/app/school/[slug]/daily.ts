@@ -64,7 +64,7 @@ export async function saveRegister(fd: FormData) {
   const rows = (students ?? []).map((s) => ({ student_id: s.id, day, school_id: school.id, status: t(fd, `m:${s.id}`), marked_by: userId })).filter((r) => ['present', 'late', 'absent'].includes(r.status))
   if (!rows.length) back(slug, page, 'There is nobody to mark in this class.')
   const { error } = await supabase.from('attendance').upsert(rows, { onConflict: 'student_id,day' })
-  back(slug, page, error ? 'Only staff can mark the register.' : undefined, 'Register saved.')
+  back(slug, page, error ? 'Only the class teacher of this class, or the school’s management, can mark its register.' : undefined, 'Register saved.')
 }
 
 export async function saveTimeBook(fd: FormData) {

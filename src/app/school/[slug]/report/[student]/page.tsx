@@ -1,3 +1,4 @@
+import { classScope, inScope } from '@/lib/class-teacher'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
@@ -19,6 +20,7 @@ export default async function ReportCard({ params, searchParams }: Props) {
     supabase.from('terms').select('id, session_year, term_no, is_current, next_term_begins').eq('school_id', school.id),
     supabase.from('schools').select('profile').eq('id', school.id).single(),
   ])
+  if (s && !inScope(await classScope(slug), s.classroom_id)) redirect(`/school/${slug}/report`)
   const term = terms?.find((t) => t.id === q.term) ?? terms?.find((t) => t.is_current)
   if (!s || !term) redirect(`/school/${slug}/report`)
   const [{ results, ranked }, { data: room }, { data: card }] = await Promise.all([

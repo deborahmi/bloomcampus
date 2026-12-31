@@ -1,3 +1,4 @@
+import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { FilterSelect } from '@/components/filter-select'
@@ -14,10 +15,13 @@ export default async function LogBook({ params, searchParams }: Props) {
   const today = new Date().toISOString().slice(0, 10)
   const day = /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? '') ? q.day! : today
   const tab = q.tab === 'staff' && canManage ? 'staff' : 'students'
-  const [{ data: rooms }, { data: times }] = await Promise.all([
+  const scope = await classScope(slug)
+  if (!scope.all && !scope.rooms.length) return (<><h2>QR LogBook</h2><div className="card">{NOT_CLASS_TEACHER}</div></>)
+  const [{ data: everyRoom }, { data: times }] = await Promise.all([
     supabase.from('classrooms').select('id, name').eq('school_id', school.id).order('sort_order').order('name'),
     supabase.from('timetable_settings').select('first_period').eq('school_id', school.id).maybeSingle(),
   ])
+  const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const start = (times?.first_period ?? '08:00').slice(0, 5)
   const room = rooms?.find((r) => r.id === q.class) ?? rooms?.[0]
   const link = (t: string) => `/school/${slug}/qr?${new URLSearchParams({ tab: t, day, ...(room ? { class: room.id } : {}) })}`

@@ -1,3 +1,4 @@
+import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
 import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
@@ -25,15 +26,20 @@ export default async function Students({ params, searchParams }: Props) {
   const { error, class: classId, status } = await searchParams
   const { supabase, school, canManage } = await getSchool(slug)
   let query = supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, user_id').eq('school_id', school.id).order('surname').order('first_name')
+  // A teacher sees only the class they are class teacher of.
+  const scope = await classScope(slug)
+  if (!scope.all && !scope.rooms.length) return (<><h2>Students &amp; Pupils</h2><div className="card">{NOT_CLASS_TEACHER}</div></>)
+  if (!scope.all) query = query.in('classroom_id', scope.rooms)
   if (classId) query = query.eq('classroom_id', classId)
   if (status === 'active' || status === 'inactive') query = query.eq('status', status)
-  const [{ data: students }, { data: rooms }, { data: parents }, { data: last }] = await Promise.all([
+  const [{ data: students }, { data: everyRoom }, { data: parents }, { data: last }] = await Promise.all([
     query,
     supabase.from('classrooms').select('id, name, level, stream').eq('school_id', school.id).order('sort_order').order('name'),
     supabase.from('parents').select('id, name, phone').eq('school_id', school.id).order('name'),
     supabase.from('students').select('admission_no').eq('school_id', school.id).order('created_at', { ascending: false }).limit(1),
   ])
-  const room = new Map((rooms ?? []).map((r) => [r.id, r]))
+  const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
+  const room = new Map(rooms.map((r) => [r.id, r]))
   const boarding = school.boarding_mode !== 'day'
   const lastNo = last?.[0]?.admission_no ?? ''
   const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''

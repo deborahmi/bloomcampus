@@ -6,7 +6,7 @@ export function TimetableGrid({ settings, cell }: { settings: TimetableSettings;
   const rows = Math.max(0, ...days.map((d) => d.length))
   if (!rows) return <p className="hint">No periods fit between the first period and closing time. Check the period times.</p>
   return (
-    <div className="tw">
+    <div className="tw ttg">
       <table>
         <thead>
           <tr>
@@ -24,7 +24,7 @@ export function TimetableGrid({ settings, cell }: { settings: TimetableSettings;
                 <th>Period {n}</th>
                 {days.map((d, i) => {
                   const p = d[n - 1]
-                  return <td key={i} style={{ whiteSpace: 'normal', minWidth: 120, verticalAlign: 'top' }}>{p ? <><span className="hint">{p.start}–{p.end}</span><br />{cell(i + 1, n)}</> : <span className="hint">—</span>}</td>
+                  return <td key={i} className="ttc">{p ? <><span className="hint">{p.start}–{p.end}</span><br />{cell(i + 1, n)}</> : <span className="hint">—</span>}</td>
                 })}
               </tr>,
               anyBreak ? (

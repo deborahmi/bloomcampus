@@ -89,3 +89,55 @@
 .bc .rc h3{text-align:center;margin:0;font-size:20px}
 .bc .rc .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 14px;margin:12px 0;font-size:14px}
 @media print{.bc .top,.bc .side,.bc .noprint,.bc #mb{display:none!important}.bc .mp{max-width:none;padding:0}.bc .rc{border:0;padding:0}.bc-page{background:#fff}}
+
+/* ---- Timetable cells ---- */
+.bc .ttc{white-space:normal;min-width:120px;vertical-align:top}
+.bc .printonly{display:none}
+.bc .side-back{display:none}
+
+/* ---- Phones and small tablets ---- */
+@media(max-width:760px){
+  /* The top bar: logo beside the Menu button, the school's name on one line, then the buttons on one
+     line that slides sideways. It scrolls away with the page instead of covering a third of the screen. */
+  .bc .top{position:static;padding:8px 12px 8px 112px;gap:6px;row-gap:6px;min-height:52px}
+  .bc .top .sn{flex-basis:100%;margin-left:-100px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bc .top select.tab{max-width:110px}
+  .bc .tabs{flex-basis:100%;margin-left:-100px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .bc .tabs::-webkit-scrollbar{display:none}
+  .bc .tabs .tab{flex-shrink:0;white-space:nowrap;padding:5px 11px;font-size:13px}
+  .bc #mb{box-shadow:0 2px 8px rgba(0,0,0,.18);background:var(--sf)}
+  /* The menu opens as a drawer over everything, with the page dimmed behind it. */
+  .bc .side{top:0;z-index:12;width:min(280px,84vw);padding-top:56px;box-shadow:6px 0 24px rgba(0,0,0,.3)}
+  .bc .side-back{display:block;position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.45)}
+  .bc .shell{min-height:0}
+  .bc .mp{padding:12px}
+  .bc h2{font-size:19px}
+  .bc .card{padding:12px}
+  .bc .stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  .bc .stat{padding:10px 12px;min-width:0}
+  .bc .stat b{font-size:clamp(17px,5.6vw,26px);overflow-wrap:anywhere}
+  .bc table{font-size:13px}
+  .bc th,.bc td{padding:7px 8px}
+  .bc .ttc{min-width:104px}
+  .bc .md{padding:16px;max-height:86vh}
+  /* Inputs at 16px so iPhones do not zoom the page in when a box is tapped. */
+  .bc input,.bc select,.bc textarea{font-size:16px}
+}
+
+/* ---- Printing ---- */
+@page tt{size:A4 landscape;margin:8mm}
+@media print{
+  .bc .printonly{display:inline}
+  .bc .shell{display:block;min-height:0}
+  .bc .tw{overflow:visible}
+  .bc .card{border:0;padding:0;margin:0 0 8px}
+  /* The timetable prints on one landscape page, every weekday column included, with ruled boxes. */
+  .bc .card:has(.ttg){page:tt}
+  .bc .ttg table{table-layout:fixed;width:100%;font-size:11px;line-height:1.3;margin-top:6px}
+  .bc .ttg th,.bc .ttg td{white-space:normal;min-width:0;padding:5px 6px;border:1px solid #777;overflow-wrap:anywhere;color:#000}
+  .bc .ttg th:first-child{width:66px}
+  .bc .ttg .hint{color:#333;font-size:9.5px}
+  .bc .ttg tr{break-inside:avoid}
+  .bc .ttg select{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0!important;font:inherit!important;font-weight:700!important;color:#000;width:100%;white-space:normal}
+  .bc .ttg td[style]{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

@@ -1,3 +1,4 @@
+import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termName } from '@/lib/plans'
@@ -14,10 +15,13 @@ export default async function ReportCards({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
   const { supabase, school, canManage } = await getSchool(slug)
-  const [{ data: terms }, { data: rooms }] = await Promise.all([
+  const scope = await classScope(slug)
+  if (!scope.all && !scope.rooms.length) return (<><h2>Report Cards</h2><div className="card">{NOT_CLASS_TEACHER}</div></>)
+  const [{ data: terms }, { data: everyRoom }] = await Promise.all([
     supabase.from('terms').select('id, session_year, term_no, is_current, results_released').eq('school_id', school.id).order('session_year', { ascending: false }).order('term_no', { ascending: false }),
     supabase.from('classrooms').select('id, name').eq('school_id', school.id).order('sort_order').order('name'),
   ])
+  const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const term = terms?.find((t) => t.id === q.term) ?? terms?.find((t) => t.is_current) ?? terms?.[0]
   const room = rooms?.find((r) => r.id === q.class) ?? rooms?.[0]
   if (!term || !room) return (<><h2>Report Cards</h2><div className="card">Add a term and at least one classroom first.</div></>)

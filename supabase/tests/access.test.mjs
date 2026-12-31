@@ -140,7 +140,12 @@ r = await as(adminB, hw); check('another school cannot set homework here', !!r.e
 await db.exec(`insert into public.attendance (student_id, day, school_id, status) values ('${U(81)}', '2026-12-01', '${U(11)}', 'present'), ('${U(82)}', '2026-12-01', '${U(11)}', 'absent')`)
 r = await as(studA, 'select * from public.attendance'); check('a student sees only their own attendance', r.rows?.length === 1, r)
 r = await as(studA, `update public.attendance set status = 'present'`); check('a student cannot change attendance', r.n === 0 || !!r.err, r)
-r = await as(teachA2, `insert into public.attendance (student_id, day, school_id, status) values ('${U(81)}', '2026-12-02', '${U(11)}', 'late')`); check('a teacher can mark the register', !r.err, r)
+r = await as(teachA2, `insert into public.attendance (student_id, day, school_id, status) values ('${U(81)}', '2026-12-03', '${U(11)}', 'late')`); check('a teacher who is not the class teacher cannot mark the register', !!r.err, r)
+r = await as(teachA2, `insert into public.report_cards (school_id, term_id, student_id, classroom_id, teacher_comment) values ('${U(11)}', '${U(21)}', '${U(81)}', '${U(41)}', 'Good')`); check('a teacher who is not the class teacher cannot fill a report card', !!r.err, r)
+await db.exec(`update public.classrooms set second_teacher_id = '${U(32)}' where id = '${U(41)}'`)
+r = await as(teachA2, `insert into public.attendance (student_id, day, school_id, status) values ('${U(81)}', '2026-12-02', '${U(11)}', 'late')`); check('the class teacher can mark the register', !r.err, r)
+r = await as(teachA2, `insert into public.report_cards (school_id, term_id, student_id, classroom_id, teacher_comment) values ('${U(11)}', '${U(21)}', '${U(81)}', '${U(41)}', 'Good')`); check('the class teacher can fill a report card', !r.err, r)
+await db.exec(`update public.classrooms set second_teacher_id = null where id = '${U(41)}'`)
 r = await as(teachA2, `insert into public.staff_attendance (staff_id, day, school_id, time_in) select id, '2026-12-02', '${U(11)}', '08:00' from public.staff where school_id = '${U(11)}' limit 1`); check('a teacher cannot write the staff time book', !!r.err || r.n === 0, r)
 r = await as(studA, 'select * from public.daily_reports'); check('a student cannot read daily reports', (r.rows?.length ?? 0) === 0, r)
 const acc = (id, label, main) => `insert into public.school_bank_accounts (id, school_id, label, bank_name, account_number, account_name, is_main) values ('${id}', '${U(11)}', '${label}', 'GTBank', '0123456789', 'Bloom School', ${main})`

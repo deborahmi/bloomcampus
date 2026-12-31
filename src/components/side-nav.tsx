@@ -15,7 +15,8 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
   const shown = open ?? (current < 0 ? 0 : current)
   return (
     <>
-      <button type="button" className="tab" id="mb" aria-expanded={menu} aria-controls="side" onClick={() => setMenu(!menu)} style={{ position: 'fixed', top: 8, left: 14, zIndex: 10 }}>☰ Menu</button>
+      <button type="button" className="tab" id="mb" aria-expanded={menu} aria-controls="side" onClick={() => setMenu(!menu)} style={{ position: 'fixed', top: 8, left: 14, zIndex: 13 }}>{menu ? '✕ Close' : '☰ Menu'}</button>
+      {menu ? <div className="side-back" onClick={() => setMenu(false)} aria-hidden="true" /> : null}
       <nav className={`side${menu ? ' open' : ''}`} id="side" aria-label="Main menu">
         {groups.map((g, n) => (
           <div key={g.title}>

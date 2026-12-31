@@ -1,3 +1,4 @@
+import { classScope } from '@/lib/class-teacher'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSchool } from '@/lib/school'
 import { termFees } from '@/lib/fees-data'
@@ -33,6 +34,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (what === 'students') {
     if (!staffOnly) return no()
     let query = supabase.from('students').select('admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, parents ( name, phone )').eq('school_id', school.id).order('surname').order('first_name')
+    const scope = await classScope(slug)
+    if (!scope.all) {
+      if (!scope.rooms.length) return no()
+      query = query.in('classroom_id', scope.rooms)
+    }
     if (classId) query = query.eq('classroom_id', classId)
     const { data } = await query
     head = ['Admission number', 'Surname', 'First name', 'Other name', 'Gender', 'Date of birth', 'Class', 'Level', 'Stream', 'Status', 'Day or boarding', 'Address', 'Parent name', 'Parent phone']

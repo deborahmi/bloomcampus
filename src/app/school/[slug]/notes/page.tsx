@@ -23,14 +23,18 @@ export default async function LessonNotes({ params, searchParams }: Props) {
     supabase.from('staff').select('id').eq('school_id', school.id).eq('user_id', userId).maybeSingle(),
     supabase.from('terms').select('id').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
   ])
-  const notes = (rows ?? []) as Note[]
   const room = new Map((rooms ?? []).map((r) => [r.id, r]))
   const cs = new Map((taught ?? []).map((x) => [x.id, x]))
   const canWrite = (x: { classroom_id: string; teacher_id: string | null }) => canManage || (!!me && (x.teacher_id === me.id || room.get(x.classroom_id)?.class_teacher_id === me.id || room.get(x.classroom_id)?.second_teacher_id === me.id))
+  // Management sees every note. A teacher sees only the notes for the subjects and classes they teach.
+  const notes = ((rows ?? []) as Note[]).filter((n) => canManage || canWrite(cs.get(n.class_subject_id) ?? { classroom_id: '', teacher_id: null }))
   const subjectName = new Map((subjects ?? []).map((s) => [s.id, s.name as string]))
   const mine = (taught ?? []).filter(canWrite).map((x) => ({ id: x.id, label: `${room.get(x.classroom_id)?.name ?? 'Class'} — ${subjectName.get(x.subject_id) ?? 'Subject'}` })).sort((a, b) => a.label.localeCompare(b.label))
+  const taughtByMe = (taught ?? []).filter(canWrite)
+  const mySubjects = (subjects ?? []).filter((s) => canManage || taughtByMe.some((x) => x.subject_id === s.id))
+  const myRooms = (rooms ?? []).filter((r) => canManage || taughtByMe.some((x) => x.classroom_id === r.id))
   const inClass = notes.filter((n) => !q.class || cs.get(n.class_subject_id)?.classroom_id === q.class)
-  const subject = (subjects ?? []).find((s) => s.id === q.subject)
+  const subject = mySubjects.find((s) => s.id === q.subject)
   const here = `notes?${new URLSearchParams({ ...(q.class ? { class: q.class } : {}), ...(q.subject ? { subject: q.subject } : {}) })}`
   const link = (p: Record<string, string | undefined>) => `/school/${slug}/notes?${new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][])}`
 
@@ -66,7 +70,7 @@ export default async function LessonNotes({ params, searchParams }: Props) {
       <Notice error={q.error} />
       <div className="card">
         <div className="row">
-          <FilterSelect name="class" label="Class" options={[['', 'All classrooms'], ...(rooms ?? []).map((r) => [r.id, r.name] as [string, string])]} />
+          <FilterSelect name="class" label="Class" options={[['', 'All classrooms'], ...myRooms.map((r) => [r.id, r.name] as [string, string])]} />
           {subject && q.class ? <div><label>Search</label><TableSearch table="notes" /></div> : null}
         </div>
         <p style={{ margin: '12px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -84,10 +88,10 @@ export default async function LessonNotes({ params, searchParams }: Props) {
       <>
         {top}
         <div>
-          {(subjects ?? []).map((s) => (
+          {mySubjects.map((s) => (
             <Link key={s.id} href={link({ class: q.class, subject: s.id })} style={folder}>📁 <b>{s.name}</b><br /><span className="hint">{inClass.filter((n) => cs.get(n.class_subject_id)?.subject_id === s.id).length} notes</span></Link>
           ))}
-          {!subjects?.length ? <div className="card hint">Add subjects first, under Academics, then Subjects.</div> : null}
+          {!mySubjects.length ? <div className="card hint">{canManage ? 'Add subjects first, under Academics, then Subjects.' : 'You have not been given a subject or class yet, so there are no lesson notes to show.'}</div> : null}
         </div>
       </>
     )
@@ -98,7 +102,7 @@ export default async function LessonNotes({ params, searchParams }: Props) {
       <>
         {top}
         <div>
-          {(rooms ?? []).map((r) => (
+          {myRooms.filter((r) => canManage || taughtByMe.some((x) => x.classroom_id === r.id && x.subject_id === subject.id)).map((r) => (
             <Link key={r.id} href={link({ class: r.id, subject: subject.id })} style={folder}>📁 <b>{r.name}</b><br /><span className="hint">{ofSubject.filter((n) => cs.get(n.class_subject_id)?.classroom_id === r.id).length} notes</span></Link>
           ))}
         </div>
