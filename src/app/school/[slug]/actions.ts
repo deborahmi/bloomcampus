@@ -67,9 +67,10 @@ export async function addClass(fd: FormData) {
   const name = t(fd, 'name')
   const level = t(fd, 'level')
   if (!name || !school.levels.includes(level)) back(slug, 'rooms', 'Enter the class name and choose its level.')
+  if (t(fd, 'second_teacher_id') && t(fd, 'second_teacher_id') === t(fd, 'class_teacher_id')) back(slug, 'rooms', 'The 2nd class teacher must be a different person from the class teacher.')
   const { error } = await supabase.from('classrooms').insert({
     school_id: school.id, name, level, stream: orNull(t(fd, 'stream')),
-    sort_order: Number(t(fd, 'sort_order')) || 0, class_teacher_id: orNull(t(fd, 'class_teacher_id')),
+    sort_order: Number(t(fd, 'sort_order')) || 0, class_teacher_id: orNull(t(fd, 'class_teacher_id')), second_teacher_id: orNull(t(fd, 'second_teacher_id')),
   })
   back(slug, 'rooms', why(error, 'A class with that name already exists.'))
 }
@@ -78,6 +79,7 @@ export async function updateClass(fd: FormData) {
   const slug = t(fd, 'slug')
   const { supabase, school } = await getSchool(slug)
   const id = t(fd, 'id')
+  if (t(fd, 'second_teacher_id') && t(fd, 'second_teacher_id') === t(fd, 'class_teacher_id')) back(slug, `rooms/${id}`, 'The 2nd class teacher must be a different person from the class teacher.')
   const { error } = await supabase
     .from('classrooms')
     .update({ class_teacher_id: orNull(t(fd, 'class_teacher_id')), second_teacher_id: orNull(t(fd, 'second_teacher_id')) })

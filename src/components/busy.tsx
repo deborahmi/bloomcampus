@@ -48,9 +48,10 @@ export function Busy({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!busy) return
     // For a link or a filter the loader waits a moment, so a page that opens quickly does not flash it.
-    const show = setTimeout(() => setSlow(sentFrom), 400)
-    // A safety net, so the page can never stay covered.
-    const give = setTimeout(() => setSentFrom(null), 15000)
+    const show = setTimeout(() => setSlow(sentFrom), 150)
+    // The loader keeps going until the page opens. It only gives up after two minutes, which means the
+    // page is not coming (no network, for example), so the screen is handed back.
+    const give = setTimeout(() => setSentFrom(null), 120000)
     return () => { clearTimeout(show); clearTimeout(give) }
   }, [busy, sentFrom])
   return (

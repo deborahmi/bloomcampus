@@ -38,6 +38,11 @@ export default async function Classrooms({ params, searchParams }: Props) {
                   <option value="">—</option>
                   {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{who.get(s.id)}</option>)}
                 </select>
+                <label htmlFor="ct2">2nd class teacher (optional)</label>
+                <select id="ct2" name="second_teacher_id">
+                  <option value="">—</option>
+                  {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{who.get(s.id)}</option>)}
+                </select>
                 <label htmlFor="cs">Stream (optional)</label>
                 <input id="cs" name="stream" type="text" placeholder="Science" />
                 <label htmlFor="co">Position in lists</label>
