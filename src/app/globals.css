@@ -63,3 +63,10 @@ html[data-mode="dark"] .bc .card.no,html[data-mode="dark"] .bc .card.ok{backgrou
 .bc-wait::after { content: ''; display: inline-block; width: .8em; height: .8em; margin-left: .5em; vertical-align: -0.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bc-spin .7s linear infinite; }
 @keyframes bc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .bc-wait::after { animation-duration: 2s; } }
+
+/* Printing always uses the light colours, even when the person has dark mode on, so nothing comes out
+   as white text on a black page. This covers every printout: timetables, report cards, receipts. */
+@media print {
+  html[data-mode="dark"] .bc, html[data-mode="dark"] .lp { --bg:#f3f6f8; --sf:#ffffff; --tx:#16242c; --mu:#5b6b75; --ln:#d9e2e7; }
+  html, body, html[data-mode="dark"] body, html[data-mode="dark"] .bc-page, .bc-page { background:#fff !important; }
+}

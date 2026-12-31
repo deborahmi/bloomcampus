@@ -128,7 +128,8 @@ export default async function SchoolTimetable({ params, searchParams }: Props) {
             if (!canManage) return link ? <><b>{subject.get(link.subject_id) ?? 'Subject'}</b>{link.teacher_id ? <><br /><span className="hint">{person.get(link.teacher_id)}</span></> : null}</> : <span className="hint">Free</span>
             return (
               <>
-                <select name={`slot:${d}:${p}`} defaultValue={slot?.label ? `act:${slot.label}` : slot?.class_subject_id ?? ''} aria-label={`${DAYS[d - 1]} period ${p}`} style={{ padding: 6, fontSize: 13 }}>
+                <b className="printonly">{slot?.label ?? (link ? subject.get(link.subject_id) ?? 'Subject' : '—')}<br /></b>
+                <select className="noprint" name={`slot:${d}:${p}`} defaultValue={slot?.label ? `act:${slot.label}` : slot?.class_subject_id ?? ''} aria-label={`${DAYS[d - 1]} period ${p}`} style={{ padding: 6, fontSize: 13 }}>
                   <option value="">—</option>
                   {inRoom.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                   <optgroup label="Activities">
