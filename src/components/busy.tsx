@@ -34,16 +34,20 @@ export function Busy({ children }: { children: React.ReactNode }) {
     }
   }, [])
   const busy = sentFrom !== null && sentFrom.page === children
-  // A safety net, so the page can never stay covered.
+  // The loader only appears when the wait is long enough to notice. A page that arrives quickly just
+  // appears, without a flash of the loader making it feel slower than it is.
+  const [slow, setSlow] = useState<{ page: React.ReactNode } | null>(null)
   useEffect(() => {
     if (!busy) return
-    const timer = setTimeout(() => setSentFrom(null), 15000)
-    return () => clearTimeout(timer)
-  }, [busy])
+    const show = setTimeout(() => setSlow(sentFrom), 400)
+    // A safety net, so the page can never stay covered.
+    const give = setTimeout(() => setSentFrom(null), 15000)
+    return () => { clearTimeout(show); clearTimeout(give) }
+  }, [busy, sentFrom])
   return (
     <>
       {children}
-      {busy ? <Loader label="Working…" over /> : null}
+      {busy && slow === sentFrom ? <Loader label="Working…" over /> : null}
     </>
   )
 }

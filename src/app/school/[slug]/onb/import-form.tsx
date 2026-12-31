@@ -32,7 +32,7 @@ export function ImportForm({ slug, sheets, terms }: { slug: string; sheets: Shee
         <>
           <p className="hint" style={{ margin: '10px 0 4px' }}>{sheet.help}</p>
           <p className="hint" style={{ margin: 0 }}>Columns: <b>{sheet.columns.join(' · ')}</b></p>
-          <p style={{ margin: '8px 0' }}><a href={`/school/${slug}/onb/template?type=${sheet.key}`}>⬇ Download the template for this sheet</a></p>
+          <p style={{ margin: '8px 0' }}><a href={`/school/${slug}/onb/template?type=${sheet.key}`} download>⬇ Download the template for this sheet</a></p>
         </>
       ) : null}
       <label htmlFor="of">Your file (Excel .xlsx or CSV)</label>
