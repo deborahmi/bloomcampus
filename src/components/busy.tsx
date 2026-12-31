@@ -20,7 +20,9 @@ export function Busy({ children }: { children: React.ReactNode }) {
     const submit = (e: SubmitEvent) => {
       const form = e.target as HTMLFormElement | null
       // A form marked data-stay shows its result on the same page and looks after its own button.
-      if (!form || form.dataset.stay !== undefined || form.method === 'get') return
+      // (Only a form that says method="get" in so many words is a plain search form. A form made after moving
+      // between pages has no method written on it at all, and the browser then reports "get" for it too.)
+      if (!form || form.dataset.stay !== undefined || form.getAttribute('method')?.toLowerCase() === 'get') return
       if (form.dataset.sent) { e.preventDefault(); e.stopPropagation(); return } // already on its way: ignore the extra press
       const button = (e.submitter as HTMLElement | null) ?? form.querySelector<HTMLElement>('button:not([type="button"])')
       form.dataset.sent = '1'
