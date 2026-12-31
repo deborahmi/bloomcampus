@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { Loader } from '@/components/loader'
 import { importSheet, type ImportState } from './actions'
 
 type Sheet = { key: string; title: string; help: string; needsTerm: boolean; columns: string[] }
@@ -10,7 +11,7 @@ export function ImportForm({ slug, sheets, terms }: { slug: string; sheets: Shee
   const [type, setType] = useState(sheets[0]?.key ?? '')
   const sheet = sheets.find((s) => s.key === type)
   return (
-    <form action={action} className="card">
+    <form action={action} data-stay className="card">
       <input type="hidden" name="slug" value={slug} />
       <div className="row">
         <div>
@@ -37,6 +38,7 @@ export function ImportForm({ slug, sheets, terms }: { slug: string; sheets: Shee
       ) : null}
       <label htmlFor="of">Your file (Excel .xlsx or CSV)</label>
       <input id="of" name="file" type="file" accept=".xlsx,.csv" required style={{ padding: 8, border: '1px solid var(--ln)', borderRadius: 8, width: '100%' }} />
+      {pending ? <Loader label="Checking and saving…" over /> : null}
       <p style={{ margin: '12px 0 0' }}><button className="btn" disabled={pending}>{pending ? 'Checking and saving…' : 'Check and bring in'}</button></p>
       <div aria-live="polite">
         {state?.ok ? <p className="ok" style={{ margin: '12px 0 0' }}>✓ {state.ok}</p> : null}
