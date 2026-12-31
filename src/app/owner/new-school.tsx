@@ -1,7 +1,6 @@
 'use client'
 
 import { useActionState } from 'react'
-import { Loader } from '@/components/loader'
 import { createSchool, type FormState } from './actions'
 
 export function NewSchoolForm() {
@@ -45,7 +44,6 @@ export function NewSchoolForm() {
       </div>
       {state?.error ? <div className="no" role="alert" style={{ margin: '8px 0' }}>{state.error}</div> : null}
       {state?.ok ? <div className="ok" role="status" style={{ margin: '8px 0' }}>{state.ok}</div> : null}
-      {pending ? <Loader label="Creating the school…" over /> : null}
       <p style={{ margin: '12px 0 0' }}><button className="btn" disabled={pending}>{pending ? 'Creating…' : 'Create school'}</button></p>
     </form>
   )

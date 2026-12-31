@@ -57,3 +57,9 @@ html[data-ct="4"] .bc,html[data-ct="4"] .lp{--b1:#334155;--b2:#0ea5e9;--sd:#0f17
 html[data-mode="dark"] .bc,html[data-mode="dark"] .lp{--bg:#0f1c22;--sf:#17272f;--tx:#e6f0f4;--mu:#9bb2bd;--ln:#29404a}
 html[data-mode="dark"] body,html[data-mode="dark"] .bc-page{background:#0f1c22}
 html[data-mode="dark"] .bc .card.no,html[data-mode="dark"] .bc .card.ok{background:var(--sf)}
+
+/* A button whose form is on its way: dimmed, with a small spinner, and not pressable again. */
+.bc-wait { opacity: .65; pointer-events: none; cursor: progress; position: relative; }
+.bc-wait::after { content: ''; display: inline-block; width: .8em; height: .8em; margin-left: .5em; vertical-align: -0.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bc-spin .7s linear infinite; }
+@keyframes bc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bc-wait::after { animation-duration: 2s; } }
