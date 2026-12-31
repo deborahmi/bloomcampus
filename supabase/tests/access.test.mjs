@@ -200,4 +200,22 @@ r = await as(studA, 'select * from public.cbt_attempts'); check('a student sees 
 r = await as(studA, `update public.cbt_attempts set score = 99`); check('a student cannot change a test score', !!r.err || r.n === 0, r)
 r = await as(studA, `insert into public.cbt_attempts (test_id, student_id, school_id, score, total) values ('${U(60)}', '${U(81)}', '${U(11)}', 9, 9)`); check('a student cannot write a test result', !!r.err, r)
 r = await as(adminA, `update public.cbt_attempts set score = 99`); check('staff cannot change a test score either', !!r.err || r.n === 0, r)
+const grp = `insert into public.subject_groups (school_id, name, pick_one) values ('${U(11)}', 'Group A', true)`
+r = await as(adminA, grp); check('management can make a subject group', !r.err, r)
+r = await as(teachA2, grp); check('a teacher cannot make a subject group', !!r.err, r)
+r = await as(adminB, grp); check('another school cannot make a subject group here', !!r.err, r)
+const pick = `insert into public.student_subjects (student_id, class_subject_id, school_id) values ('${U(81)}', '${csA.id}', '${U(11)}')`
+const regd = (status) => `insert into public.subject_registrations (student_id, classroom_id, school_id, status) values ('${U(81)}', '${U(41)}', '${U(11)}', '${status}')`
+r = await as(studA, pick); check('a student cannot write subject choices directly', !!r.err, r)
+r = await as(studA, regd('verified')); check('a student cannot verify their own registration', !!r.err, r)
+r = await as(teachA2, regd('verified')); check('a teacher who is not the class teacher cannot verify a registration', !!r.err, r)
+r = await as(teachA2, pick); check('a teacher who is not the class teacher cannot set a student’s subjects', !!r.err, r)
+await db.exec(`update public.classrooms set class_teacher_id = '${U(32)}' where id = '${U(41)}'`)
+r = await as(teachA2, regd('verified')); check('the class teacher can verify a registration', !r.err, r)
+r = await as(teachA2, pick); check('the class teacher can set a student’s subjects', !r.err, r)
+await db.exec(`update public.classrooms set class_teacher_id = null where id = '${U(41)}'`)
+await db.exec(pick + '; ' + regd('submitted') + `; insert into public.student_subjects (student_id, class_subject_id, school_id) values ('${U(82)}', '${csA.id}', '${U(11)}')`)
+r = await as(studA, 'select * from public.student_subjects'); check('a student sees only their own subject choices', r.rows?.length === 1, r)
+r = await as(studA, `update public.subject_registrations set status = 'verified'`); check('a student cannot change a registration', !!r.err || r.n === 0, r)
+r = await as(adminB, 'select * from public.student_subjects'); check('another school cannot see these subject choices', (r.rows?.length ?? 0) === 0, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)

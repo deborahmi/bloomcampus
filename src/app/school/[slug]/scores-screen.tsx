@@ -1,3 +1,4 @@
+import { classOffering } from '@/lib/offering'
 import { getSchool } from '@/lib/school'
 import { termName } from '@/lib/plans'
 import { pickScheme, type Scheme, caParts, caSum } from '@/lib/grading'
@@ -26,12 +27,15 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
   if (!term) return (<><h2>{title}</h2><div className="card">Set the current term first, under Academics, then Academic Terms.</div></>)
   if (!cs) return (<><h2>{title}</h2><Notice error={error} /><div className="card">{page === 'mysub' ? 'You have not been given a subject or class yet. Ask the school admin.' : 'No subjects have been added to any class yet. Open a classroom and add its subjects.'}</div></>)
 
-  const [{ data: students }, { data: scores }, { data: lock }, { data: schemes }] = await Promise.all([
+  const [{ data: everyStudent }, { data: scores }, { data: lock }, { data: schemes }, takes] = await Promise.all([
     supabase.from('students').select('id, surname, first_name').eq('school_id', school.id).eq('classroom_id', cs.classroom_id).eq('status', 'active').order('surname').order('first_name'),
     supabase.from('scores').select('student_id, ca, ca2, ca3, exam').eq('term_id', term.id).eq('class_subject_id', cs.id),
     supabase.from('score_locks').select('submitted_at').eq('term_id', term.id).eq('class_subject_id', cs.id).maybeSingle(),
     supabase.from('grading_schemes').select('id, classroom_id, subject_id, from_year, to_year, ca1_max, ca2_max, ca3_max, exam_max, bands').eq('school_id', school.id),
+    classOffering(supabase, school.id, cs.classroom_id),
   ])
+  // In a class that registers subjects, only the students who registered this subject are listed.
+  const students = (everyStudent ?? []).filter((s) => takes(s.id, cs.id))
   const scheme = pickScheme((schemes ?? []) as Scheme[], cs.classroom_id, cs.subject_id, term.session_year)
   const parts = caParts(scheme)
   const got = new Map((scores ?? []).map((s) => [s.student_id, s]))

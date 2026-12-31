@@ -1,3 +1,4 @@
+import { classOffering } from './offering'
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { gradeFor, pickScheme, type Scheme, caParts, caSum } from './grading'
@@ -19,8 +20,9 @@ export async function classResults(supabase: SupabaseClient, schoolId: string, c
   const { data: scores } = ids.length ? await supabase.from('scores').select('student_id, class_subject_id, ca, ca2, ca3, exam').eq('term_id', term.id).in('class_subject_id', ids) : { data: [] }
   const name = new Map((subjects ?? []).map((s) => [s.id, s.name as string]))
   const list = [...(taught ?? [])].sort((a, b) => (name.get(a.subject_id) ?? '').localeCompare(name.get(b.subject_id) ?? ''))
+  const takes = await classOffering(supabase, schoolId, classroomId)
   const results: Result[] = (students ?? []).map((s) => {
-    const lines = list.map((x) => {
+    const lines = list.filter((x) => takes(s.id, x.id)).map((x) => {
       const scheme = pickScheme((schemes ?? []) as Scheme[], classroomId, x.subject_id, term.session_year)
       const got = (scores ?? []).find((r) => r.student_id === s.id && r.class_subject_id === x.id)
       const parts = caParts(scheme)
