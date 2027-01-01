@@ -23,12 +23,13 @@ export async function saveBill(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const name = t(fd, 'name')
   const amount = Number(t(fd, 'amount'))
-  const boarders = t(fd, 'amount_boarding')
+  const both = school.boarding_mode === 'both'
+  const boarders = both ? t(fd, 'amount_boarding') : ''
   if (!name || !(amount >= 0) || t(fd, 'amount') === '') back(slug, page, 'Enter the bill’s name and amount.')
   if (boarders !== '' && !(Number(boarders) >= 0)) back(slug, page, 'The boarders’ amount must be a number.')
   const row = {
     school_id: school.id, term_id: term, name, amount, amount_boarding: boarders === '' ? null : Number(boarders), compulsory: t(fd, 'compulsory') !== 'no',
-    classroom_id: t(fd, 'classroom_id') || null, applies_to: ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null, account_id: t(fd, 'account_id') || null,
+    classroom_id: t(fd, 'classroom_id') || null, applies_to: both && ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null, account_id: t(fd, 'account_id') || null,
   }
   const id = t(fd, 'id')
   const { error, data } = id ? await supabase.from('bills').update(row).eq('school_id', school.id).eq('id', id).select('id') : await supabase.from('bills').insert(row).select('id')

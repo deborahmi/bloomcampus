@@ -19,8 +19,8 @@ export default async function FeesClearance({ params, searchParams }: Props) {
   if (!term) return (<><h2>Fees Clearance</h2><div className="card">Add a term first, under Academics, then Academic Terms.</div></>)
   const [{ students, bills, paid }, { data: prof }] = await Promise.all([termFees(supabase, school.id, term.id, q.class || undefined), supabase.from('schools').select('profile').eq('id', school.id).single()])
   const rules = rulesOf(prof?.profile)
-  const boarding = school.boarding_mode !== 'day'
-  const keys = RULES.map(([k]) => k).filter((k) => k !== 'exeat' || boarding)
+  const boarding = school.boarding_mode === 'both'
+  const keys = RULES.map(([k]) => k).filter((k) => k !== 'exeat' || school.boarding_mode !== 'day')
   const rows = students.map((s) => ({ s, book: ledger(s, bills, paid) }))
   const room = new Map(rooms.map((r) => [r.id, r.name]))
   const n = (fn: (pct: number) => boolean) => rows.filter((r) => fn(r.book.pct)).length

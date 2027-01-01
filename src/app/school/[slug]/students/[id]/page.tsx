@@ -22,7 +22,7 @@ export default async function EditStudent({ params, searchParams }: Props) {
       <p><Link href={`/school/${slug}/students`}>← All students</Link></p>
       <Notice error={error} />
       <div className="card">
-        <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode !== 'day'} student={student as StudentRow} />
+        <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} student={student as StudentRow} />
       </div>
     </>
   )

@@ -40,7 +40,7 @@ export default async function Students({ params, searchParams }: Props) {
   ])
   const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const room = new Map(rooms.map((r) => [r.id, r]))
-  const boarding = school.boarding_mode !== 'day'
+  const boarding = school.boarding_mode === 'both'
   const lastNo = last?.[0]?.admission_no ?? ''
   const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''
   return (
@@ -51,7 +51,7 @@ export default async function Students({ params, searchParams }: Props) {
         {canManage ? (
           <p>
             <Modal label="+ New student" title="New student" wide>
-              <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={boarding} nextNo={nextNo} />
+              <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextNo={nextNo} />
             </Modal>
           </p>
         ) : null}

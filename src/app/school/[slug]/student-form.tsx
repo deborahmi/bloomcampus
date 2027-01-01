@@ -5,7 +5,7 @@ type Room = { id: string; name: string; level: string; stream: string | null }
 type Parent = { id: string; name: string; phone: string | null }
 export type StudentRow = { id: string; admission_no: string; surname: string; first_name: string; other_name: string | null; gender: string; date_of_birth: string | null; classroom_id: string; parent_id: string; residence: string; status: string; address: string | null; user_id: string | null }
 
-export function StudentForm({ slug, rooms, parents, boarding, student, nextNo }: { slug: string; rooms: Room[]; parents: Parent[]; boarding: boolean; student?: StudentRow; nextNo?: string }) {
+export function StudentForm({ slug, rooms, parents, boarding, student, nextNo }: { slug: string; rooms: Room[]; parents: Parent[]; boarding: string; student?: StudentRow; nextNo?: string }) {
   const s = student
   const levels = [...new Set(rooms.map((r) => r.level))]
   return (
@@ -14,7 +14,7 @@ export function StudentForm({ slug, rooms, parents, boarding, student, nextNo }:
       {s ? <input type="hidden" name="id" value={s.id} /> : null}
       <div className="row">
         <div><label htmlFor="s1">Admission number</label><input id="s1" name="admission_no" type="text" defaultValue={s?.admission_no ?? nextNo ?? ''} required /></div>
-        {boarding ? (
+        {boarding === 'both' ? (
           <div>
             <label htmlFor="s2">Day or boarding</label>
             <select id="s2" name="residence" defaultValue={s?.residence ?? 'day'}>

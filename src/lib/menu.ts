@@ -23,7 +23,10 @@ export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean
   const allowed = new Set(keys.flatMap((k) => (Array.isArray(roles[k]?.ok) ? (roles[k].ok as string[]) : [])))
   if (!classTeacher) for (const k of CLASS_TEACHER_ONLY) allowed.delete(k)
   const out: NavGroup[] = []
-  for (const k of keys) if (extra[k]) out.push(group(extra[k][0], extra[k][1], base, 'stats'))
+  // A day school has nothing to do with boarding anywhere in the menu.
+  const BOARDING_ONLY = ['sexeat', 'shmsg', 'hexeat']
+  const fits = ([key]: Raw) => boardingMode !== 'day' || !BOARDING_ONLY.includes(key!)
+  for (const k of keys) if (extra[k] && (k !== 'house' || boardingMode !== 'day')) out.push(group(extra[k][0], extra[k][1].filter(fits), base, 'stats'))
   for (const [title, raw] of menu.groups as unknown as [string, Raw[]][]) {
     if (title === 'Boarding' && boardingMode === 'day') continue
     const items = raw.filter(([key]) => all || allowed.has(key!)).flatMap((item) => (item[0] === 'billing' && all ? [item, ['branches', 'Branches', 'NEW'] as Raw] : [item]))

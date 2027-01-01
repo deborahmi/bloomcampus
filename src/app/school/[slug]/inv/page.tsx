@@ -40,7 +40,7 @@ export default async function InvoicesReceipts({ params, searchParams }: Props) 
       {pupil && book ? (
         <>
           <div className="card">
-            <b>{pupil.first_name} {pupil.surname}</b> · Class: {rooms.find((r) => r.id === pupil.classroom_id)?.name ?? '—'}{school.boarding_mode !== 'day' ? ` · ${pupil.residence === 'boarding' ? 'Boarder' : 'Day student'}` : ''} · {termName(term)}
+            <b>{pupil.first_name} {pupil.surname}</b> · Class: {rooms.find((r) => r.id === pupil.classroom_id)?.name ?? '—'}{school.boarding_mode === 'both' ? ` · ${pupil.residence === 'boarding' ? 'Boarder' : 'Day student'}` : ''} · {termName(term)}
             <div className="tw">
               <table>
                 <thead>

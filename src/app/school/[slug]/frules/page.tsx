@@ -12,7 +12,7 @@ export default async function FeeRules({ params, searchParams }: Props) {
   if (!canFinance) return (<><h2>Fee Rules</h2><div className="card">You do not have access to fee rules.</div></>)
   const { data } = await supabase.from('schools').select('profile').eq('id', school.id).single()
   const rules = rulesOf(data?.profile)
-  const at = (pct: number) => RULES.filter(([k]) => rules[k] <= pct && rules[k] > 0).map(([, name]) => name).join(', ') || 'Nothing extra'
+  const at = (pct: number) => RULES.filter(([k]) => (k !== 'exeat' || school.boarding_mode !== 'day') && rules[k] <= pct && rules[k] > 0).map(([, name]) => name).join(', ') || 'Nothing extra'
   return (
     <>
       <h2>Fee Rules</h2>
@@ -28,7 +28,7 @@ export default async function FeeRules({ params, searchParams }: Props) {
                 <tr><th>Service</th><th>Minimum paid</th></tr>
               </thead>
               <tbody>
-                {RULES.map(([key, name]) => (
+                {RULES.filter(([key]) => key !== 'exeat' || school.boarding_mode !== 'day').map(([key, name]) => (
                   <tr key={key}>
                     <td>{name}</td>
                     <td>

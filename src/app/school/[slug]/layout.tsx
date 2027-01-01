@@ -25,10 +25,16 @@ export default function SchoolLayout({ children, params }: Props) {
 
 async function Shell({ children, params }: Props) {
   const { slug } = await params
-  const { supabase, school, roles, isOwner } = await getSchool(slug)
+  const { supabase, school, roles, isOwner, userId } = await getSchool(slug)
   // Sister branches this person may open. Row-level security already hides the ones they do not belong to.
   const { data: sisters } = school.group_id ? await supabase.from('schools').select('slug, name, branch_name').eq('group_id', school.group_id).order('created_at') : { data: null }
   const scope = await classScope(slug)
+  // In a school with both, a day student still sees nothing about boarding in their own menu.
+  let menuMode = school.boarding_mode
+  if (menuMode !== 'day' && !isOwner && roles.length > 0 && roles.every((r) => r === 'student')) {
+    const { data: me } = await supabase.from('students').select('residence').eq('school_id', school.id).eq('user_id', userId).maybeSingle()
+    if (me && me.residence !== 'boarding') menuMode = 'day'
+  }
   return (
     <>
       <div className="top">
@@ -43,7 +49,7 @@ async function Shell({ children, params }: Props) {
         </div>
       </div>
       <div className="shell">
-        <SideNav groups={schoolMenu(slug, roles, isOwner, school.boarding_mode, scope.all || scope.rooms.length > 0)} />
+        <SideNav groups={schoolMenu(slug, roles, isOwner, menuMode, scope.all || scope.rooms.length > 0)} />
         <section className="mp"><Busy>{children}</Busy></section>
       </div>
     </>

@@ -37,6 +37,13 @@ export default async function Profile({ params, searchParams }: Props) {
               <div><label htmlFor="p3">Main colour</label><input id="p3" name="c1" type="color" defaultValue={v('c1') || '#7a1f3d'} /></div>
               <div><label htmlFor="p4">Second colour</label><input id="p4" name="c2" type="color" defaultValue={v('c2') || '#f0b429'} /></div>
             </div>
+            <label htmlFor="p0">Day or boarding</label>
+            <select id="p0" name="boarding_mode" defaultValue={school.boarding_mode}>
+              <option value="day">Day school only</option>
+              <option value="boarding">Boarding school only</option>
+              <option value="both">Day and boarding</option>
+            </select>
+            <p className="hint" style={{ margin: '4px 0 0' }}>A day school sees nothing about boarding anywhere: no hostels, no boarders’ fees, no exeat. A boarding school treats every student as a boarder. Choose “Day and boarding” to have both. Changing to day only or boarding only also changes every student to match.</p>
             {boarding ? (
               <>
                 <label htmlFor="p5">Day and boarding (shown first on the portfolio)</label>

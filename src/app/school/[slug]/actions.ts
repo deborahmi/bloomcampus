@@ -257,17 +257,21 @@ export async function saveProfile(fd: FormData) {
   }
   const { data: old } = await supabase.from('schools').select('profile').eq('id', school.id).single()
   const rules = ((old?.profile ?? {}) as { rules?: unknown }).rules
-  const { error, data } = await supabase.from('schools').update({ name, profile: rules ? { ...profile, rules } : profile }).eq('id', school.id).select('id')
+  const mode = ['day', 'boarding', 'both'].includes(t(fd, 'boarding_mode')) ? t(fd, 'boarding_mode') : school.boarding_mode
+  const { error, data } = await supabase.from('schools').update({ name, boarding_mode: mode, profile: rules ? { ...profile, rules } : profile }).eq('id', school.id).select('id')
   if (!error && !data?.length) back(slug, 'profile', 'Only the school admin can change the school profile.')
+  // A day school has no boarders and a boarding school no day students, so every student follows the school.
+  if (!error && mode !== school.boarding_mode && mode !== 'both') await supabase.from('students').update({ residence: mode }).eq('school_id', school.id).neq('residence', mode)
   back(slug, 'profile', why(error))
 }
 
 // ---------- students and parents ----------
-function studentFields(fd: FormData) {
+// A day school has only day students and a boarding school only boarders; the choice exists only where a school has both.
+function studentFields(fd: FormData, mode: string) {
   return {
     admission_no: t(fd, 'admission_no'), surname: t(fd, 'surname'), first_name: t(fd, 'first_name'), other_name: orNull(t(fd, 'other_name')),
     gender: t(fd, 'gender') === 'Male' ? 'Male' : 'Female', date_of_birth: orNull(t(fd, 'date_of_birth')), classroom_id: t(fd, 'classroom_id'),
-    residence: t(fd, 'residence') === 'boarding' ? 'boarding' : 'day', status: t(fd, 'status') === 'inactive' ? 'inactive' : 'active', address: orNull(t(fd, 'address')),
+    residence: mode === 'boarding' || (mode === 'both' && t(fd, 'residence') === 'boarding') ? 'boarding' : 'day', status: t(fd, 'status') === 'inactive' ? 'inactive' : 'active', address: orNull(t(fd, 'address')),
   }
 }
 
@@ -277,7 +281,7 @@ export async function saveStudent(fd: FormData) {
   const page = id ? `students/${id}` : 'students'
   const { supabase, school, canManage } = await getSchool(slug)
   if (!canManage) back(slug, 'students', 'You do not have permission to do that.')
-  const fields = studentFields(fd)
+  const fields = studentFields(fd, school.boarding_mode)
   if (!fields.admission_no || !fields.surname || !fields.first_name) back(slug, page, 'Enter the admission number, surname and first name.')
   if (!fields.classroom_id) back(slug, page, 'Choose a class. Add classrooms first if there are none.')
   let parentId = t(fd, 'parent_id')

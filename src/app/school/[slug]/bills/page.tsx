@@ -77,7 +77,7 @@ export default async function Bills({ params, searchParams }: Props) {
   const accounts = (banks ?? []) as Account[]
   const { data } = await supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on, account_id').eq('school_id', school.id).eq('term_id', term.id).order('compulsory', { ascending: false }).order('name')
   const bills = (data ?? []) as Bill[]
-  const boarding = school.boarding_mode !== 'day'
+  const boarding = school.boarding_mode === 'both'
   const room = new Map(rooms.map((r) => [r.id, r.name]))
   return (
     <>

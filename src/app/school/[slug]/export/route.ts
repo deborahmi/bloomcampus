@@ -31,6 +31,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   let head: string[] = []
   let rows: Cell[][] = []
 
+  const both = school.boarding_mode === 'both'
   if (what === 'students') {
     if (!staffOnly) return no()
     let query = supabase.from('students').select('admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, parents ( name, phone )').eq('school_id', school.id).order('surname').order('first_name')
@@ -41,11 +42,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
     if (classId) query = query.eq('classroom_id', classId)
     const { data } = await query
-    head = ['Admission number', 'Surname', 'First name', 'Other name', 'Gender', 'Date of birth', 'Class', 'Level', 'Stream', 'Status', 'Day or boarding', 'Address', 'Parent name', 'Parent phone']
+    head = ['Admission number', 'Surname', 'First name', 'Other name', 'Gender', 'Date of birth', 'Class', 'Level', 'Stream', 'Status', ...(both ? ['Day or boarding'] : []), 'Address', 'Parent name', 'Parent phone']
     rows = (data ?? []).map((s) => {
       const r = room.get(s.classroom_id)
       const p = s.parents as unknown as { name: string; phone: string | null } | null
-      return [s.admission_no, s.surname, s.first_name, s.other_name, s.gender, s.date_of_birth, r?.name, r ? cap(r.level) : '', r?.stream, cap(s.status), cap(s.residence), s.address, p?.name, p?.phone]
+      return [s.admission_no, s.surname, s.first_name, s.other_name, s.gender, s.date_of_birth, r?.name, r ? cap(r.level) : '', r?.stream, cap(s.status), ...(both ? [cap(s.residence)] : []), s.address, p?.name, p?.phone]
     })
   } else if (what === 'parents') {
     if (!staffOnly) return no()
@@ -68,10 +69,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const [{ students, bills, paid }, { data: prof }] = await Promise.all([termFees(supabase, school.id, term.id, classId), supabase.from('schools').select('profile').eq('id', school.id).single()])
     const rules = rulesOf(prof?.profile)
     name = what === 'feestat' ? `fees-status-${termName(term)}` : `fees-clearance-${termName(term)}`
-    head = ['Admission number', 'Student', 'Class', 'Day or boarding', 'Compulsory billed', 'Compulsory paid', 'Balance', 'Paid %', ...(what === 'fees' ? RULES.map(([, n]) => n) : ['Status'])]
+    head = ['Admission number', 'Student', 'Class', ...(both ? ['Day or boarding'] : []), 'Compulsory billed', 'Compulsory paid', 'Balance', 'Paid %', ...(what === 'fees' ? RULES.map(([, n]) => n) : ['Status'])]
     rows = students.map((s) => {
       const b = ledger(s, bills, paid)
-      return [s.admission_no, `${s.first_name} ${s.surname}`, room.get(s.classroom_id)?.name, cap(s.residence), b.compDue, b.compPaid, b.balance, b.pct, ...(what === 'fees' ? RULES.map(([k]) => (b.pct >= rules[k] ? 'Open' : 'Locked')) : [b.balance > 0 ? 'Defaulter' : 'Fully paid'])]
+      return [s.admission_no, `${s.first_name} ${s.surname}`, room.get(s.classroom_id)?.name, ...(both ? [cap(s.residence)] : []), b.compDue, b.compPaid, b.balance, b.pct, ...(what === 'fees' ? RULES.map(([k]) => (b.pct >= rules[k] ? 'Open' : 'Locked')) : [b.balance > 0 ? 'Defaulter' : 'Fully paid'])]
     })
   } else if (what === 'paylog') {
     if (!(canFinance || canManage)) return no()
