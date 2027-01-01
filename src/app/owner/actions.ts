@@ -1,9 +1,10 @@
 'use server'
 
+import { landingOf } from '@/lib/landing'
 import { cleanEvent, fromPreset, themeOf, type SiteTheme } from '@/lib/site-theme'
 import { naira } from '@/lib/plans'
 import { notify } from '@/lib/notify'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, updateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { readBank } from '@/lib/bank'
 import { keyWorks } from '@/lib/paystack'
@@ -205,4 +206,42 @@ export async function saveEvent(fd: FormData) {
     return { ...t, events: t.events.map((e) => (e.id === id ? next : state === 'on' && e.state === 'on' ? { ...e, state: 'off' as const } : e)) }
   })
   themesBack(error, step === 'delete' ? 'Event deleted.' : 'Event saved. The website follows within a minute.')
+}
+
+// ---------- website content ----------
+// Reads a list of rows from a form: fields are named "<list>.<row>.<field>", with an order number and a Remove tick.
+function formRows(fd: FormData, list: string, fields: string[]) {
+  const out: { pos: number; row: Record<string, string> }[] = []
+  for (let i = 0; i < 60; i++) {
+    if (!fields.some((f) => fd.has(`${list}.${i}.${f}`))) continue
+    const row = Object.fromEntries(fields.map((f) => [f, text(fd, `${list}.${i}.${f}`)]))
+    if (fd.get(`${list}.${i}.del`) === 'on' || !Object.values(row).some(Boolean)) continue
+    const pos = Number(text(fd, `${list}.${i}.pos`))
+    out.push({ pos: Number.isFinite(pos) && text(fd, `${list}.${i}.pos`) !== '' ? pos : 1000 + i, row })
+  }
+  return out.sort((a, b) => a.pos - b.pos).map((x) => x.row)
+}
+
+export async function saveContent(fd: FormData) {
+  await requireOwner()
+  const section = text(fd, 'section')
+  const back = (error?: string, ok?: string): never => redirect(`/owner/webcms?open=${section}&${error ? `error=${encodeURIComponent(error)}` : `ok=${encodeURIComponent(ok ?? '')}`}`)
+  let admin
+  try { admin = createAdminClient() } catch { return back('The website cannot be saved yet: the server is missing its secret key.') }
+  const { data } = await admin.from('platform_settings').select('content').maybeSingle()
+  const now = landingOf(data?.content)
+  const cards = () => formRows(fd, 'items', ['icon', 'title', 'text'])
+  const head = { title: text(fd, 'title'), sub: text(fd, 'sub') }
+  let next: Record<string, unknown>
+  if (section === 'restore') next = {}
+  else if (section === 'hero') next = { ...now, hero: { ...head, chips: formRows(fd, 'chips', ['text']).map((r) => r.text), mock: { title: text(fd, 'mock_title'), hint: text(fd, 'mock_hint'), ok: text(fd, 'mock_ok'), rows: formRows(fd, 'rows', ['label', 'amount']).map((r) => [r.label, r.amount]) } } }
+  else if (section === 'features' || section === 'roles') next = { ...now, [section]: { ...head, items: cards() } }
+  else if (section === 'steps') next = { ...now, steps: { ...head, items: formRows(fd, 'items', ['title', 'text']) } }
+  else if (section === 'faq') next = { ...now, faq: { ...head, items: formRows(fd, 'items', ['q', 'a']) } }
+  else if (section === 'banner') next = { ...now, banner: { title: text(fd, 'title'), text: text(fd, 'text') } }
+  else if (section === 'pricing') next = { ...now, pricing: { ...head, plans: now.pricing.plans.map((p, i) => ({ per: text(fd, `per.${i}`), items: formRows(fd, `plan${i}`, ['text', 'on']).map((r) => ({ text: r.text, on: r.on === 'on' })) })) } }
+  else return back('Choose a section to save.')
+  const { error } = await admin.from('platform_settings').update({ content: section === 'restore' ? null : landingOf(next) }).eq('id', true)
+  if (!error) updateTag('landing')
+  return back(error ? 'The website could not be saved. Please try again.' : undefined, section === 'restore' ? 'The original website wording is back.' : 'Saved. The landing page shows it now.')
 }

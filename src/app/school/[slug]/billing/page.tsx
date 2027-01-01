@@ -4,7 +4,7 @@ import { RATE, TERM_DAYS, cap, naira, termName } from '@/lib/plans'
 import { Modal } from '@/components/modal'
 import { GRACE_DAYS, PAUSED } from '@/lib/plan-lock'
 import { bankLine } from '@/lib/bank'
-import landing from '../../../landing-data.json'
+import { landingContent } from '@/lib/landing-data'
 import { Notice } from '../notice'
 import { switchPlan } from './actions'
 import { PayBox } from './pay-box'
@@ -17,6 +17,7 @@ export default async function Billing({ params, searchParams }: Props) {
   const { error, ok } = await searchParams
   const { supabase, school, canAdmin } = await getSchool(slug)
   if (!canAdmin) return (<><h2>Plan &amp; Billing</h2><div className="card">Only the school admin can see billing.</div></>)
+  const landing = await landingContent()
   const [bill, { data: settings }] = await Promise.all([billingState(supabase, school), supabase.from('platform_settings').select('bank_name, account_number, account_name').maybeSingle()])
   const { term, rate, active, covered, left } = bill
   const ends = term ? new Date(new Date(term.starts_on).getTime() + TERM_DAYS * 86400000).toISOString().slice(0, 10) : ''

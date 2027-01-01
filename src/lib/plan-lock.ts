@@ -1,6 +1,6 @@
 // What happens when a school has not fully paid Bloom Campus for the term. No database code here.
 export const GRACE_DAYS = 14
-export const PAUSED = 'report cards, ID cards and letters'
+export const PAUSED = 'online tests (CBT), report cards, ID cards and letters'
 export type Standing = { locked: boolean; owing: number; left: number; graceEnds: string | null }
 
 const addDays = (day: string, n: number) => new Date(new Date(`${day}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10)

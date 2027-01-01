@@ -1,3 +1,4 @@
+import { planGate } from '../plan-gate'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { feeLock } from '@/lib/fees-data'
@@ -11,6 +12,8 @@ export default async function TakeTests({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
   const { supabase, school, userId } = await getSchool(slug)
+  const gate = await planGate(slug, 'Online tests')
+  if (gate) return gate
   const { data: me } = await supabase.from('students').select('id, classroom_id').eq('school_id', school.id).eq('user_id', userId).maybeSingle()
   if (!me) return (<><h2>Take tests</h2><div className="card">This page is for students. Staff write tests under Academics, then Online Tests (CBT).</div></>)
   const top = (

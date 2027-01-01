@@ -1,5 +1,6 @@
 'use server'
 
+import { planStanding } from '@/lib/billing'
 import { notify } from '@/lib/notify'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
@@ -94,6 +95,8 @@ export async function startTest(fd: FormData) {
   const s = await sitting(slug, t(fd, 'id'))
   if (s.attempt?.finished_at) back(slug, 'stest', 'You have already taken this test. Each test can be taken once.')
   if (!s.attempt) {
+    // A test already begun can be finished; a new one cannot start while the school's plan is overdue.
+    if (!s.ctx.isOwner && (await planStanding(s.ctx.school)).locked) back(slug, 'stest', 'Online tests are not available right now. Please contact the school office.')
     if (await feeLock(s.ctx.supabase, s.ctx.school.id, s.me.id, 'cbt')) back(slug, 'stest', 'Online tests are locked until more of this term’s fees are paid.')
     const { error } = await s.admin.from('cbt_attempts').insert({ test_id: s.test.id, student_id: s.me.id, school_id: s.ctx.school.id })
     if (error) back(slug, 'stest', 'The test could not be started. Please try again.')

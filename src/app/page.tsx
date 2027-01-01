@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import data from './landing-data.json'
+import { landingContent } from '@/lib/landing-data'
 import { PriceEstimate } from './price-estimate'
 import { LoginButton } from '@/components/login'
 import { Brand } from '@/components/brand'
@@ -19,8 +19,8 @@ const Cards = ({ items }: { items: { icon: string; title: string; text: string }
   </div>
 )
 
-export default function Home() {
-  const { hero, features, roles, steps, pricing, faq, banner } = data
+export default async function Home() {
+  const { hero, features, roles, steps, pricing, faq, banner } = await landingContent()
   return (
     <div className="lp">
       <header className="lp-nav">

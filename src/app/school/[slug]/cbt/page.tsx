@@ -1,3 +1,4 @@
+import { planGate } from '../plan-gate'
 import { getSchool } from '@/lib/school'
 import type { Question } from '@/lib/cbt'
 import { Modal } from '@/components/modal'
@@ -14,6 +15,8 @@ export default async function OnlineTests({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
   const { supabase, school, canManage, roles, isOwner, userId } = await getSchool(slug)
+  const gate = await planGate(slug, 'Online tests')
+  if (gate) return gate
   if (!isOwner && !roles.some((r) => r !== 'student')) return (<><h2>Online Tests (CBT) &amp; Exams</h2><div className="card">Students take tests under My portal, then Take tests.</div></>)
   const [{ data: rows }, { data: rooms }, { data: taught }, { data: subjects }, { data: me }, { data: sat }] = await Promise.all([
     supabase.from('cbt_tests').select('id, class_subject_id, title, minutes, calculator, status, questions, created_at').eq('school_id', school.id).order('created_at', { ascending: false }).limit(300),
