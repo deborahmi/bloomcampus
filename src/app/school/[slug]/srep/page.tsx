@@ -1,3 +1,4 @@
+import { prefsOf } from '@/lib/admissions'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termFees } from '@/lib/fees-data'
@@ -24,6 +25,7 @@ export default async function MyReportCard({ params, searchParams }: Props) {
   const term = terms?.find((t) => t.id === q.term) ?? terms?.find((t) => t.is_current) ?? terms?.[0]
   if (!term) return (<><h2>My report card</h2><div className="card">Your school has not set up a term yet.</div></>)
   const picker = <div className="card noprint"><FilterSelect name="term" label="Term" options={(terms ?? []).map((t) => [t.id, termName(t)] as [string, string])} /></div>
+  if (!prefsOf(prof?.profile).studentsSeeReports) return (<><h2>My report card</h2><div className="card">Your school gives out report cards in person. Please collect yours from the school.</div></>)
   if (!term.results_released) return (<><h2>My report card</h2>{picker}<div className="card">Results for {termName(term)} have not been published yet. Please check back later.</div></>)
 
   // The school's Fee Rules decide how much of the compulsory fees must be paid before results open.

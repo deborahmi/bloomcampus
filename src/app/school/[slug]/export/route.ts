@@ -97,6 +97,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     name = `broadsheet-${r.name}-${termName(term)}`
     head = ['Admission number', 'Student', ...subjects, 'Total', 'Average', 'Position']
     rows = results.map((x) => [x.admission_no, x.name, ...x.lines.map((l) => l.total), x.lines.reduce((n, l) => n + (l.total ?? 0), 0), x.average, x.position ? `${x.position} of ${ranked}` : ''])
+  } else if (what === 'adm') {
+    if (!canManage) return no()
+    const { data } = await supabase.from('applications').select('name, kind, wanted, gender, date_of_birth, guardian_name, phone, email, note, status, created_at').eq('school_id', school.id).order('created_at', { ascending: false })
+    name = 'applications'
+    head = ['Name', 'Type', 'Class or position', 'Gender', 'Date of birth', 'Parent or guardian', 'Phone', 'Email', 'Note', 'Status', 'Received']
+    rows = (data ?? []).map((a) => [a.name, a.kind === 'student' ? 'Student' : 'Staff', a.wanted, a.gender, a.date_of_birth, a.guardian_name, a.phone, a.email, a.note, cap(a.status), a.created_at.slice(0, 10)])
   } else if (what === 'expenses') {
     if (!canFinance) return no()
     const { data } = await supabase.from('expenses').select('item, category, amount, spent_on').eq('school_id', school.id).order('spent_on', { ascending: false })

@@ -62,3 +62,52 @@ export async function resetIdCard(fd: FormData) {
   const { error } = await patchProfile(slug, (p) => { const next = { ...p }; delete next.idcard; return next })
   back(slug, 'idc', error, 'ID card design put back to the standard one.')
 }
+
+// ---------- admissions and preferences (kept in the school's profile) ----------
+export async function setAdmissions(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { error } = await patchProfile(slug, (p) => ({ ...p, admS: fd.get('admS') === 'on', admF: fd.get('admF') === 'on' }))
+  back(slug, 'adm', error, 'Saved. Your public page now shows what is open.')
+}
+
+export async function addPosition(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const name = t(fd, 'position').slice(0, 60)
+  if (!name) back(slug, 'adm', 'Type the position.')
+  const { error } = await patchProfile(slug, (p) => {
+    const list = Array.isArray(p.positions) ? (p.positions as unknown[]).filter((x): x is string => typeof x === 'string') : []
+    return { ...p, positions: list.some((x) => x.toLowerCase() === name.toLowerCase()) ? list : [...list, name].slice(0, 40) }
+  })
+  back(slug, 'adm', error)
+}
+
+export async function removePosition(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const name = t(fd, 'position')
+  const { error } = await patchProfile(slug, (p) => ({ ...p, positions: (Array.isArray(p.positions) ? (p.positions as unknown[]) : []).filter((x) => x !== name) }))
+  back(slug, 'adm', error)
+}
+
+export async function decideApplication(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school, userId } = await getSchool(slug)
+  const status = t(fd, 'status')
+  if (!['accepted', 'declined', 'pending'].includes(status)) back(slug, 'adm', 'Choose Accept or Decline.')
+  const { data, error } = await supabase.from('applications').update({ status, decided_by: userId }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, 'adm', error || !data?.length ? 'Only the school’s management can decide applications.' : undefined)
+}
+
+export async function deleteApplication(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { supabase, school } = await getSchool(slug)
+  const { data, error } = await supabase.from('applications').delete().eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  back(slug, 'adm', error || !data?.length ? 'Only the school’s management can remove applications.' : undefined)
+}
+
+export async function savePrefs(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const deadline = t(fd, 'admDeadline')
+  const prefs = { admDeadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '', closeAfter: fd.get('closeAfter') === 'on', studentsSeeReports: fd.get('studentsSeeReports') === 'on' }
+  const { error } = await patchProfile(slug, (p) => ({ ...p, prefs }))
+  back(slug, 'pref', error, 'Preferences saved.')
+}

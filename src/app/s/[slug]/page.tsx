@@ -1,3 +1,7 @@
+import { admissionOpen, positionsOf, prefsOf } from '@/lib/admissions'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { Modal } from '@/components/modal'
+import { ApplyForm } from './apply-form'
 import { logoUrl } from '@/lib/logo'
 import { Suspense } from 'react'
 import Link from 'next/link'
@@ -25,7 +29,7 @@ export default function PublicSchool({ params }: Props) {
 async function Site({ params }: Props) {
   const { slug } = await params
   const supabase = await createClient()
-  const { data: school } = await supabase.from('schools').select('name, slug, levels, boarding_mode, profile, group_id, branch_name').eq('slug', slug).maybeSingle()
+  const { data: school } = await supabase.from('schools').select('id, name, slug, levels, boarding_mode, profile, group_id, branch_name').eq('slug', slug).maybeSingle()
   if (!school) notFound()
   const { data: sisters } = school.group_id ? await supabase.from('schools').select('slug, name, branch_name').eq('group_id', school.group_id).neq('slug', slug).order('created_at') : { data: null }
   const p = (school.profile ?? {}) as Record<string, string | boolean | undefined>
@@ -36,6 +40,17 @@ async function Site({ params }: Props) {
   const q = encodeURIComponent(loc)
   const style = { '--brand': v('c1') || '#7a1f3d', '--brand2': v('c2') || '#f0b429', '--on': '#fff' } as React.CSSProperties
   const levels = (school.levels as string[]).map((l) => LEVEL[l] ?? l)
+  const open = admissionOpen(school.profile, new Date().toISOString().slice(0, 10))
+  const deadline = prefsOf(school.profile).admDeadline
+  // The names of the school's classes, for the "class applying for" box. Visitors cannot read the class
+  // list themselves, so the server fetches just the names; without them the box is typed by hand.
+  let classNames: string[] = []
+  if (open.student) {
+    try {
+      const { data: rooms } = await createAdminClient().from('classrooms').select('name').eq('school_id', school.id).order('sort_order').order('name')
+      classNames = (rooms ?? []).map((r) => r.name as string)
+    } catch { /* typed by hand */ }
+  }
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 14px', position: 'sticky', top: 0, zIndex: 5, background: 'var(--sf)' }}>
@@ -83,15 +98,15 @@ async function Site({ params }: Props) {
         <div className="sec">
           <h3>Admissions</h3>
           <div className="two">
-            <div className={`ad ${p.admS === true ? 'o' : ''}`}>
-              <b>Student admission</b> <span className="hint">· {p.admS === true ? 'Open now' : 'Closed'}</span>
-              <p className="hint" style={{ margin: '6px 0' }}>Apply for a place in {levels.map((l) => l.replace(' School', '')).join(', ')}.</p>
-              <button className="sb" disabled>{p.admS === true ? 'Online application opens soon' : 'Not accepting'}</button>
+            <div className={`ad ${open.student ? 'o' : ''}`}>
+              <b>Student admission</b> <span className="hint">· {open.student ? 'Open now' : 'Closed'}</span>
+              <p className="hint" style={{ margin: '6px 0' }}>Apply for a place in {levels.map((l) => l.replace(' School', '')).join(', ')}.{open.student && deadline ? ` Applications close on ${deadline}.` : ''}</p>
+              {open.student ? <Modal label="Apply for admission" title={`Apply to ${school.name}`} className="sb"><ApplyForm slug={school.slug} kind="student" choices={classNames} /></Modal> : <button className="sb" disabled>{p.admS === true ? 'The deadline has passed' : 'Not accepting'}</button>}
             </div>
-            <div className={`ad ${p.admF === true ? 'o' : ''}`}>
-              <b>Staff recruitment</b> <span className="hint">· {p.admF === true ? 'Open now' : 'Closed'}</span>
+            <div className={`ad ${open.staff ? 'o' : ''}`}>
+              <b>Staff recruitment</b> <span className="hint">· {open.staff ? 'Open now' : 'Closed'}</span>
               <p className="hint" style={{ margin: '6px 0' }}>Join our team of educators and staff.</p>
-              <button className="sb" disabled>{p.admF === true ? 'Online application opens soon' : 'Not accepting'}</button>
+              {open.staff ? <Modal label="Apply for a position" title={`Work at ${school.name}`} className="sb"><ApplyForm slug={school.slug} kind="staff" choices={positionsOf(school.profile)} /></Modal> : <button className="sb" disabled>Not accepting</button>}
             </div>
           </div>
         </div>

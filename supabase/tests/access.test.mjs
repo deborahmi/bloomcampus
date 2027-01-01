@@ -226,4 +226,12 @@ r = await as(adminB, `select * from public.school_logins('${U(11)}')`); check('a
 r = await as(adminA, 'select * from public.portal_logins'); check('the sign-in table cannot be read directly', !!r.err || (r.rows?.length ?? 0) === 0, r)
 r = await as(studA, `update public.portal_logins set times = 999`); check('nobody can edit sign-in counts', !!r.err || r.n === 0, r)
 r = await anon('select public.note_login()'); check('a visitor cannot count a sign-in', !!r.err, r)
+const app = `insert into public.applications (school_id, kind, name) values ('${U(11)}', 'student', 'Folake')`
+r = await anon(app); check('a visitor cannot write an application straight into the database', !!r.err, r)
+r = await as(studA, app); check('a signed-in person cannot write an application straight into the database', !!r.err, r)
+await db.exec(app)
+r = await anon('select * from public.applications'); check('a visitor cannot read applications', !!r.err || (r.rows?.length ?? 0) === 0, r)
+r = await as(teachA2, 'select * from public.applications'); check('a teacher cannot read applications', (r.rows?.length ?? 0) === 0, r)
+r = await as(adminB, 'select * from public.applications'); check('another school cannot read these applications', (r.rows?.length ?? 0) === 0, r)
+r = await as(adminA, `update public.applications set status = 'accepted'`); check('management can decide an application', !r.err && r.n === 1, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)
