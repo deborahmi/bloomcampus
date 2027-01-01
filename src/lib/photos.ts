@@ -61,3 +61,13 @@ export async function saveLogoFile(file: File, schoolId: string): Promise<{ path
 export async function removeLogoFile(path: string) {
   try { await createAdminClient().storage.from('logos').remove([path]) } catch { /* an unused file left behind does no harm */ }
 }
+
+// Stores one picture for a school's public page. The browser has already shrunk it to a JPEG.
+export async function saveGalleryFile(file: File, schoolId: string, n: number): Promise<{ path?: string; error?: string }> {
+  if (file.size > PHOTO_LIMIT) return { error: 'One of the pictures is still larger than 2 MB after shrinking. Try a different picture.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (pictureKind(bytes) !== 'jpeg') return { error: 'One of the files is not a picture this page can use.' }
+  const path = `${schoolId}/g-${Date.now()}-${n}.jpg`
+  const { error } = await createAdminClient().storage.from('logos').upload(path, bytes, { contentType: 'image/jpeg', cacheControl: '31536000' })
+  return error ? { error: 'A picture could not be saved. Please try again.' } : { path }
+}

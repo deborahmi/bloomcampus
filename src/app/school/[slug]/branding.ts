@@ -1,8 +1,10 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { getSchool } from '@/lib/school'
-import { removeLogoFile, saveLogoFile } from '@/lib/photos'
+import { removeLogoFile, saveGalleryFile, saveLogoFile } from '@/lib/photos'
+import { GALLERY_LIMIT, galleryOf } from '@/lib/logo'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 function back(slug: string, page: string, error?: string, ok?: string): never {
@@ -110,4 +112,38 @@ export async function savePrefs(fd: FormData) {
   const prefs = { admDeadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '', closeAfter: fd.get('closeAfter') === 'on', studentsSeeReports: fd.get('studentsSeeReports') === 'on' }
   const { error } = await patchProfile(slug, (p) => ({ ...p, prefs }))
   back(slug, 'pref', error, 'Preferences saved.')
+}
+
+// ---------- pictures of the school for the public page ----------
+export async function addGalleryPictures(fd: FormData): Promise<{ ok?: string; error?: string }> {
+  const slug = t(fd, 'slug')
+  const { school, canAdmin } = await getSchool(slug)
+  if (!canAdmin) return { error: adminOnly }
+  const files = fd.getAll('pictures').filter((f): f is File => f instanceof File && f.size > 0)
+  if (!files.length) return { error: 'Choose at least one picture.' }
+  const { supabase } = await getSchool(slug)
+  const { data: row } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  const have = galleryOf(row?.profile).length
+  if (have + files.length > GALLERY_LIMIT) return { error: `You can show up to ${GALLERY_LIMIT} pictures. You have ${have}; remove some first, or choose fewer.` }
+  const added: string[] = []
+  for (const [i, file] of files.entries()) {
+    let saved: { path?: string; error?: string }
+    try { saved = await saveGalleryFile(file, school.id, i) } catch { saved = { error: 'Pictures cannot be saved yet: the server is missing its secret key.' } }
+    if (saved.error) { for (const p of added) await removeLogoFile(p); return { error: saved.error } }
+    added.push(saved.path!)
+  }
+  const { error } = await patchProfile(slug, (p) => ({ ...p, gallery: [...(Array.isArray(p.gallery) ? (p.gallery as unknown[]).filter((x): x is string => typeof x === 'string') : []), ...added].slice(0, GALLERY_LIMIT) }))
+  if (error) { for (const p of added) await removeLogoFile(p); return { error } }
+  revalidatePath(`/school/${slug}/profile`)
+  return { ok: `${added.length} picture${added.length === 1 ? '' : 's'} added to your public page.` }
+}
+
+export async function removeGalleryPicture(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const path = t(fd, 'path')
+  const { school } = await getSchool(slug)
+  if (!path.startsWith(`${school.id}/g-`)) back(slug, 'profile', 'That picture was not found.')
+  const { error } = await patchProfile(slug, (p) => ({ ...p, gallery: (Array.isArray(p.gallery) ? (p.gallery as unknown[]) : []).filter((x) => x !== path) }))
+  if (!error) await removeLogoFile(path)
+  back(slug, 'profile', error, 'Picture removed.')
 }

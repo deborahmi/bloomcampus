@@ -1,8 +1,9 @@
+import { fullAddress, inkOn } from '@/lib/colour'
 import { admissionOpen, positionsOf, prefsOf } from '@/lib/admissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Modal } from '@/components/modal'
 import { ApplyForm } from './apply-form'
-import { logoUrl } from '@/lib/logo'
+import { galleryOf, logoUrl } from '@/lib/logo'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -36,9 +37,12 @@ async function Site({ params }: Props) {
   const v = (k: string) => (typeof p[k] === 'string' ? (p[k] as string).trim() : '')
   const values = v('val').split(',').map((x) => x.trim()).filter(Boolean)
   const dates = [['Applications open', v('d1')], ['Applications close', v('d2')], ['Entrance examination', v('ex')], ['Staff interviews', v('iv')]].filter(([, d]) => d)
-  const loc = v('loc')
+  const loc = fullAddress(school.profile)
   const q = encodeURIComponent(loc)
-  const style = { '--brand': v('c1') || '#7a1f3d', '--brand2': v('c2') || '#f0b429', '--on': '#fff' } as React.CSSProperties
+  const brand = /^#[0-9a-f]{6}$/i.test(v('c1')) ? v('c1') : '#7a1f3d'
+  const brand2 = /^#[0-9a-f]{6}$/i.test(v('c2')) ? v('c2') : '#f0b429'
+  // Text on each of the school's two colours: dark text on a light colour, light text on a dark one.
+  const style = { '--brand': brand, '--brand2': brand2, '--on': inkOn(brand), '--on2': inkOn(brand2) } as React.CSSProperties
   const levels = (school.levels as string[]).map((l) => LEVEL[l] ?? l)
   const open = admissionOpen(school.profile, new Date().toISOString().slice(0, 10))
   const deadline = prefsOf(school.profile).admDeadline
@@ -93,6 +97,19 @@ async function Site({ params }: Props) {
           <div className="sec">
             <h3>Core values</h3>
             {values.map((x) => <span key={x} className="chip">{x}</span>)}
+          </div>
+        ) : null}
+        {galleryOf(school.profile).length ? (
+          <div className="sec">
+            <h3>Gallery</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+              {galleryOf(school.profile).map((g, i) => (
+                <a key={g.path} href={g.url} target="_blank" rel="noopener" aria-label={`Open picture ${i + 1} of ${school.name} at full size`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- served from the school's own storage */}
+                  <img src={g.url} alt={`${school.name}, picture ${i + 1}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 10, display: 'block' }} />
+                </a>
+              ))}
+            </div>
           </div>
         ) : null}
         <div className="sec">

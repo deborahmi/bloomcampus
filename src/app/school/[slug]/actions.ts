@@ -256,7 +256,7 @@ export async function saveProfile(fd: FormData) {
   const colour = (k: string, d: string) => (/^#[0-9a-f]{6}$/i.test(t(fd, k)) ? t(fd, k) : d)
   const profile = {
     tag: t(fd, 'tag'), c1: colour('c1', '#7a1f3d'), c2: colour('c2', '#f0b429'), mis: t(fd, 'mis'), vis: t(fd, 'vis'), val: t(fd, 'val'),
-    loc: t(fd, 'loc'), phone: t(fd, 'phone'), email: t(fd, 'email'), boardTxt: t(fd, 'boardTxt'),
+    loc: t(fd, 'loc'), city: t(fd, 'city'), state: t(fd, 'state'), country: t(fd, 'country'), phone: t(fd, 'phone'), email: t(fd, 'email'), boardTxt: t(fd, 'boardTxt'),
     admS: fd.get('admS') === 'on', admF: fd.get('admF') === 'on', d1: t(fd, 'd1'), d2: t(fd, 'd2'), ex: t(fd, 'ex'), iv: t(fd, 'iv'),
   }
   const { data: old } = await supabase.from('schools').select('profile').eq('id', school.id).single()

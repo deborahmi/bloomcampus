@@ -22,3 +22,13 @@ export function cardDesign(profile: unknown): CardDesign {
     note: text(d.note, 'This card is the property of the school. If found, please return it to the address above.'),
   }
 }
+
+// Pictures of the school for its public page, kept in the same public storage as the logo.
+export const GALLERY_LIMIT = 12
+const GALLERY_PATH = /^[0-9a-f-]{36}\/g-\d+-\d+\.jpg$/
+export function galleryOf(profile: unknown): { path: string; url: string }[] {
+  const list = (profile as { gallery?: unknown } | null)?.gallery
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!Array.isArray(list) || !base) return []
+  return list.filter((p): p is string => typeof p === 'string' && GALLERY_PATH.test(p)).slice(0, GALLERY_LIMIT).map((path) => ({ path, url: `${base}/storage/v1/object/public/logos/${path}` }))
+}

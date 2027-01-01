@@ -1,9 +1,11 @@
+import { fullAddress, NIGERIAN_STATES } from '@/lib/colour'
 import { getSchool } from '@/lib/school'
 import { siteOrigin } from '@/lib/origin'
 import { CopyLink } from '@/components/copy-link'
 import { saveProfile } from '../actions'
-import { removeLogo, saveLogo } from '../branding'
-import { logoUrl } from '@/lib/logo'
+import { removeGalleryPicture, removeLogo, saveLogo } from '../branding'
+import { GALLERY_LIMIT, galleryOf, logoUrl } from '@/lib/logo'
+import { GalleryUpload } from './gallery-upload'
 import { Notice } from '../notice'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; ok?: string }> }
@@ -18,6 +20,7 @@ export default async function Profile({ params, searchParams }: Props) {
   const v = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : '')
   const boarding = school.boarding_mode !== 'day'
   const logo = logoUrl(data?.profile)
+  const pictures = galleryOf(data?.profile)
   return (
     <>
       <h2>Edit School Profile</h2>
@@ -46,6 +49,22 @@ export default async function Profile({ params, searchParams }: Props) {
             </div>
           ) : <p className="hint">Only the school admin can change the logo.</p>}
         </div>
+      </div>
+      <div className="card">
+        <b>Pictures of the school</b>
+        <p className="hint" style={{ margin: '4px 0 8px' }}>These show in a “Gallery” on your public page. {pictures.length} of {GALLERY_LIMIT} used.</p>
+        {pictures.length ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 10, marginBottom: 12 }}>
+            {pictures.map((g, i) => (
+              <div key={g.path}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- served from the school's own storage */}
+                <img src={g.url} alt={`School picture ${i + 1}`} loading="lazy" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 10, border: '1px solid var(--ln)' }} />
+                {canAdmin ? <form action={removeGalleryPicture}><input type="hidden" name="slug" value={slug} /><input type="hidden" name="path" value={g.path} /><button className="lnk" aria-label={`Remove school picture ${i + 1}`}>✕ Remove</button></form> : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {canAdmin ? <GalleryUpload slug={slug} room={GALLERY_LIMIT - pictures.length} /> : <p className="hint">Only the school admin can add pictures.</p>}
       </div>
       <form action={saveProfile}>
         <fieldset disabled={!canAdmin} style={{ border: 0, padding: 0, margin: 0 }}>
@@ -85,8 +104,19 @@ export default async function Profile({ params, searchParams }: Props) {
           </div>
           <div className="card">
             <b>Contact and location</b>
-            <label htmlFor="p9">Address (shown on the map)</label>
-            <input id="p9" name="loc" type="text" defaultValue={v('loc')} />
+            <div className="row">
+              <div><label htmlFor="p9c">Country</label><input id="p9c" name="country" type="text" defaultValue={v('country') || 'Nigeria'} autoComplete="country-name" /></div>
+              <div>
+                <label htmlFor="p9s">State</label>
+                <input id="p9s" name="state" type="text" list="p9s-list" defaultValue={v('state')} autoComplete="address-level1" />
+                <datalist id="p9s-list">{NIGERIAN_STATES.map((s) => <option key={s} value={s} />)}</datalist>
+              </div>
+            </div>
+            <div className="row">
+              <div><label htmlFor="p9t">City or town</label><input id="p9t" name="city" type="text" defaultValue={v('city')} autoComplete="address-level2" /></div>
+              <div><label htmlFor="p9">Street address</label><input id="p9" name="loc" type="text" defaultValue={v('loc')} placeholder="Ikoyi Road, Adiatu Area" autoComplete="street-address" /></div>
+            </div>
+            <p className="hint" style={{ margin: '4px 0 0' }}>{fullAddress(p) ? <>The map on your public page looks for: <b>{fullAddress(p)}</b>. <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress(p))}`} target="_blank" rel="noopener">Check it on Google Maps</a></> : 'Fill these in so the map and “Get directions” on your public page can find the school.'}</p>
             <div className="row">
               <div><label htmlFor="p10">Phone</label><input id="p10" name="phone" type="tel" defaultValue={v('phone')} /></div>
               <div><label htmlFor="p11">Email</label><input id="p11" name="email" type="email" defaultValue={v('email')} /></div>

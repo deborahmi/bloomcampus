@@ -1,3 +1,4 @@
+import { fullAddress, inkOn } from '@/lib/colour'
 import { getSchool } from '@/lib/school'
 import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
 import { photoUrls } from '@/lib/photos'
@@ -31,7 +32,7 @@ export default async function MakeIdCards({ params, searchParams }: Props) {
   const tall = d.orientation === 'portrait'
   // A bank-card-sized ID card: 85.6 mm by 54 mm, either way up.
   const card = { width: tall ? '54mm' : '85.6mm', height: tall ? '85.6mm' : '54mm', borderRadius: '3mm', overflow: 'hidden', border: '1px solid #bbb', background: '#fff', color: '#111', fontSize: '8.5pt', lineHeight: 1.25, boxSizing: 'border-box', breakInside: 'avoid', flexShrink: 0 } as const
-  const band = { background: `linear-gradient(135deg, ${d.c1}, ${d.c2})`, color: '#fff', fontWeight: 800, fontSize: tall ? '8.5pt' : '9.5pt', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', display: 'flex', alignItems: 'center', gap: '2mm', padding: tall ? '1.8mm 2.5mm' : '2.2mm 3mm', flexDirection: tall ? 'column' : 'row', textAlign: tall ? 'center' : 'left' } as const
+  const band = { background: `linear-gradient(135deg, ${d.c1}, ${d.c2})`, color: inkOn(d.c1), fontWeight: 800, fontSize: tall ? '8.5pt' : '9.5pt', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact', display: 'flex', alignItems: 'center', gap: '2mm', padding: tall ? '1.8mm 2.5mm' : '2.2mm 3mm', flexDirection: tall ? 'column' : 'row', textAlign: tall ? 'center' : 'left' } as const
   const photo = { width: tall ? '23mm' : '24mm', height: tall ? '28mm' : '30mm', flexShrink: 0, objectFit: 'cover', borderRadius: '1.5mm', border: '1px solid #ccc' } as const
   const { data: all } = await supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, photo_path, parents ( name, phone )').eq('school_id', school.id).eq('classroom_id', room.id).eq('status', 'active').order('surname').order('first_name')
   const students = (all ?? []).filter((s) => !q.student || s.id === q.student)
@@ -111,7 +112,7 @@ export default async function MakeIdCards({ params, searchParams }: Props) {
             </div>
             <div style={{ ...card, padding: '3mm', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', gap: '2mm', alignItems: 'center' }}>{logo ? <img src={logo} alt="" style={{ width: '8mm', height: '8mm', objectFit: 'contain', flexShrink: 0 }} /> : null}<b style={{ overflowWrap: 'anywhere' }}>{school.name}</b></div>
-              {d.address && v('loc') ? <div>{v('loc')}</div> : null}
+              {d.address && fullAddress(p) ? <div>{fullAddress(p)}</div> : null}
               {d.address && v('phone') ? <div>{v('phone')}</div> : null}
               {d.gender || d.parent ? <hr style={{ border: 0, borderTop: '1px solid #ccc', margin: '1.5mm 0', width: '100%' }} /> : null}
               {d.gender ? <div><b>Gender:</b> {s.gender}</div> : null}
