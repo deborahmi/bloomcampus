@@ -147,3 +147,21 @@ export async function removeGalleryPicture(fd: FormData) {
   if (!error) await removeLogoFile(path)
   back(slug, 'profile', error, 'Picture removed.')
 }
+
+// ---------- receipt design ----------
+export async function saveReceiptDesign(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const receipt = {
+    accent: /^#[0-9a-f]{6}$/i.test(t(fd, 'accent')) ? t(fd, 'accent') : undefined, style: t(fd, 'style') === 'classic' ? 'classic' : 'modern',
+    title: t(fd, 'title').slice(0, 80), address: t(fd, 'address').slice(0, 160), footer: t(fd, 'footer').slice(0, 120), signer: t(fd, 'signer').slice(0, 60),
+    logo: fd.get('logo') === 'on', stamp: fd.get('stamp') === 'on',
+  }
+  const { error } = await patchProfile(slug, (p) => ({ ...p, receipt }))
+  back(slug, 'rbrand', error, 'Receipt design saved. Every receipt now uses it.')
+}
+
+export async function resetReceiptDesign(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const { error } = await patchProfile(slug, (p) => { const next = { ...p }; delete next.receipt; return next })
+  back(slug, 'rbrand', error, 'Receipt design put back to the standard one.')
+}

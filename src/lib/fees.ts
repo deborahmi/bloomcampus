@@ -1,10 +1,12 @@
 // Fee arithmetic, kept free of any database code so it can be tested on its own.
-export type Bill = { id: string; term_id: string; name: string; classroom_id: string | null; applies_to: string; amount: number; amount_boarding: number | null; compulsory: boolean; due_on: string | null; account_id?: string | null }
+export type Bill = { id: string; term_id: string; name: string; classroom_id: string | null; applies_to: string; amount: number; amount_boarding: number | null; compulsory: boolean; due_on: string | null; account_id?: string | null; student_id?: string | null }
 export type Pupil = { id: string; classroom_id: string; residence: string }
 export type FeeLine = { bill: Bill; due: number; paid: number; left: number }
 
 // What this student owes on this bill, or null when the bill is not theirs.
 export function amountFor(bill: Bill, pupil: Pupil): number | null {
+  // A bill made for one student (a damage charge, say) is nobody else's, whatever class they are in.
+  if (bill.student_id) return bill.student_id === pupil.id ? Number(bill.amount) : null
   if (bill.classroom_id && bill.classroom_id !== pupil.classroom_id) return null
   if (bill.applies_to !== 'all' && bill.applies_to !== pupil.residence) return null
   return Number(pupil.residence === 'boarding' && bill.amount_boarding !== null ? bill.amount_boarding : bill.amount)

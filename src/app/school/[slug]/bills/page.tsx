@@ -75,7 +75,7 @@ export default async function Bills({ params, searchParams }: Props) {
   if (!term) return (<><h2>Bills &amp; Fees</h2><div className="card">Add a term first, under Academics, then Academic Terms.</div></>)
   const { data: banks } = await supabase.from('school_bank_accounts').select(ACCOUNT_COLUMNS).eq('school_id', school.id).order('is_main', { ascending: false }).order('label')
   const accounts = (banks ?? []) as Account[]
-  const { data } = await supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on, account_id').eq('school_id', school.id).eq('term_id', term.id).order('compulsory', { ascending: false }).order('name')
+  const { data } = await supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on, account_id, student_id').eq('school_id', school.id).eq('term_id', term.id).order('compulsory', { ascending: false }).order('name')
   const bills = (data ?? []) as Bill[]
   const boarding = school.boarding_mode === 'both'
   const room = new Map(rooms.map((r) => [r.id, r.name]))
@@ -113,7 +113,7 @@ export default async function Bills({ params, searchParams }: Props) {
                 <tr key={b.id}>
                   <td>{b.name}</td>
                   <td>{b.compulsory ? 'Compulsory' : 'Optional'}</td>
-                  <td>{b.classroom_id ? room.get(b.classroom_id) ?? '—' : 'All classes'}{FOR[b.applies_to] ?? ''}</td>
+                  <td>{b.student_id ? <b>One student only</b> : <>{b.classroom_id ? room.get(b.classroom_id) ?? '—' : 'All classes'}{FOR[b.applies_to] ?? ''}</>}</td>
                   <td>{naira(b.amount)}{b.amount_boarding !== null ? ` · boarders ${naira(b.amount_boarding)}` : ''}</td>
                   {accounts.length > 1 ? <td>{accountFor(b.account_id, accounts)?.label}</td> : null}
                   <td>{b.due_on ?? '—'}</td>

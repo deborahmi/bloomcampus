@@ -32,3 +32,13 @@ export function galleryOf(profile: unknown): { path: string; url: string }[] {
   if (!Array.isArray(list) || !base) return []
   return list.filter((p): p is string => typeof p === 'string' && GALLERY_PATH.test(p)).slice(0, GALLERY_LIMIT).map((path) => ({ path, url: `${base}/storage/v1/object/public/logos/${path}` }))
 }
+
+// How a school has set up its receipts. Anything not chosen yet falls back to these.
+export type ReceiptDesign = { accent: string; style: 'modern' | 'classic'; title: string; address: string; footer: string; signer: string; logo: boolean; stamp: boolean }
+export function receiptDesign(profile: unknown): ReceiptDesign {
+  const p = (profile ?? {}) as Record<string, unknown>
+  const d = (p.receipt ?? {}) as Record<string, unknown>
+  const text = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
+  const colour = (v: unknown, fallback: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback)
+  return { accent: colour(d.accent, colour(p.c1, '#0a78c2')), style: d.style === 'classic' ? 'classic' : 'modern', title: text(d.title), address: text(d.address), footer: text(d.footer, 'Thank you for your payment.'), signer: text(d.signer), logo: d.logo !== false, stamp: d.stamp !== false }
+}

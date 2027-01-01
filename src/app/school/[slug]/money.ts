@@ -54,7 +54,7 @@ export async function copyBills(fd: FormData) {
   const { data: terms } = await supabase.from('terms').select('id, session_year, term_no').eq('school_id', school.id).order('session_year').order('term_no')
   const at = (terms ?? []).findIndex((x) => x.id === term)
   if (at < 1) back(slug, page, 'There is no earlier term to copy bills from.')
-  const { data: old } = await supabase.from('bills').select('name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel, account_id').eq('school_id', school.id).eq('term_id', terms![at - 1].id)
+  const { data: old } = await supabase.from('bills').select('name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel, account_id').eq('school_id', school.id).eq('term_id', terms![at - 1].id).is('student_id', null)
   const { data: have } = await supabase.from('bills').select('name, classroom_id').eq('school_id', school.id).eq('term_id', term)
   const exists = new Set((have ?? []).map((b) => `${b.name}|${b.classroom_id ?? ''}`))
   const fresh = (old ?? []).filter((b) => !exists.has(`${b.name}|${b.classroom_id ?? ''}`))
