@@ -13,6 +13,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return { error: 'Wrong email or password. Please try again.' }
+  await supabase.rpc('note_login') // counted for the school's Portal Logins page; signing in does not depend on it
   redirect('/dashboard')
 }
 
@@ -24,6 +25,7 @@ export async function signInStudent(_prev: LoginState, formData: FormData): Prom
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email: studentLoginEmail(school, admissionNo), password })
   if (error) return { error: 'Those details do not match. Check them, or ask your school for help.' }
+  await supabase.rpc('note_login')
   redirect('/dashboard')
 }
 
