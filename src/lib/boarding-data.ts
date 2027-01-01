@@ -6,7 +6,7 @@ import { createAdminClient } from './supabase/admin'
 import { hostelFor, hostelSettings, rentOf, titleFor, type Rent } from './boarding'
 
 export type Hostel = { id: string; name: string; gender: string }
-export type Boarder = { id: string; surname: string; first_name: string; gender: string; classroom_id: string; residence: string }
+export type Boarder = { user_id: string | null; id: string; surname: string; first_name: string; gender: string; classroom_id: string; residence: string }
 export type Room = { id: string; hostel_id: string; name: string; beds: number }
 export type Bunk = { student_id: string; hostel_id: string; room_id: string; bed: number }
 
@@ -22,7 +22,7 @@ export async function hostelContext(slug: string, wanted?: string) {
     supabase.from('staff').select('id, user_id, title, first_name, surname, status').eq('school_id', school.id).order('surname'),
     supabase.from('hostel_rooms').select('id, hostel_id, name, beds').eq('school_id', school.id).order('name'),
     supabase.from('hostel_allocations').select('student_id, hostel_id, room_id, bed').eq('school_id', school.id),
-    supabase.from('students').select('id, surname, first_name, gender, classroom_id, residence').eq('school_id', school.id).eq('status', 'active').eq('residence', 'boarding').order('surname').order('first_name').limit(5000),
+    supabase.from('students').select('id, user_id, surname, first_name, gender, classroom_id, residence').eq('school_id', school.id).eq('status', 'active').eq('residence', 'boarding').order('surname').order('first_name').limit(5000),
     supabase.from('terms').select('id').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
   ])
   const settings = hostelSettings(prof?.profile)

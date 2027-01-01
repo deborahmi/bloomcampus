@@ -1,3 +1,4 @@
+import { planGate } from '../../plan-gate'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
@@ -18,6 +19,8 @@ export default async function IssueLetter({ params, searchParams }: Props) {
   const q = await searchParams
   const list = `/school/${slug}/docs`
   const { supabase, school, canManage } = await getSchool(slug)
+  const gate = await planGate(slug, 'Letters and documents')
+  if (gate) return gate
   if (!canManage || !q.to) redirect(list)
   const [{ data: rows }, { data: prof }, { data: term }] = await Promise.all([
     supabase.from('doc_templates').select('id, key, title, audience, body').eq('school_id', school.id),

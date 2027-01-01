@@ -2,6 +2,7 @@ import { getSchool } from '@/lib/school'
 import { billingState } from '@/lib/billing'
 import { RATE, TERM_DAYS, cap, naira, termName } from '@/lib/plans'
 import { Modal } from '@/components/modal'
+import { GRACE_DAYS, PAUSED } from '@/lib/plan-lock'
 import { bankLine } from '@/lib/bank'
 import landing from '../../../landing-data.json'
 import { Notice } from '../notice'
@@ -24,7 +25,7 @@ export default async function Billing({ params, searchParams }: Props) {
       <h2>Plan &amp; Billing</h2>
       <Notice error={error} />
       {ok ? <p role="status" className="card ok">{ok}</p> : null}
-      <div className="note">Registering a school on Bloom Campus is free. You pay per student, per term. A billing term is {TERM_DAYS} days.</div>
+      <div className="note">Registering a school on Bloom Campus is free. You pay per student, per term. A billing term is {TERM_DAYS} days. Please pay within the first {GRACE_DAYS} days of the term: after that, {PAUSED} are paused until the term is fully paid. Everything else keeps working, and a bank transfer that is still being checked does not pause anything.</div>
       <div className="card">
         <div className="stats">
           <div className="stat"><span className="hint">Plan</span><b>{cap(school.plan)}</b></div>

@@ -6,6 +6,7 @@ import { Brand } from '@/components/brand'
 import { Busy } from '@/components/busy'
 import { ThemePicker } from '@/components/theme-picker'
 import { Loader } from '@/components/loader'
+import { Bell } from '@/components/bell'
 import '../proto.css'
 
 export default function OwnerLayout({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     <>
       <div className="top">
         <Brand />
-        <div className="tabs"><ThemePicker /><span className="tab on">Bloom Campus owner</span></div>
+        <div className="tabs"><Bell slug={null} /><ThemePicker /><span className="tab on">Bloom Campus owner</span></div>
       </div>
       <div className="shell">
         <SideNav groups={ownerMenu()} />

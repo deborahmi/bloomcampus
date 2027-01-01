@@ -279,4 +279,14 @@ r = await as(teachA2, 'select * from public.hostel_incidents'); check('the hoste
 r = await as(acctA, 'select * from public.hostel_incidents'); check('other staff cannot read sick bay records', (r.rows?.length ?? 0) === 0, r)
 r = await as(studA, 'select * from public.hostel_incidents'); check('a student cannot read sick bay records', (r.rows?.length ?? 0) === 0, r)
 r = await as(adminB, 'select * from public.hostels'); check('another school cannot see these hostels', (r.rows?.length ?? 0) === 0, r)
+await db.exec(`insert into public.notifications (id, school_id, roles, title) values ('${U(61)}','${U(11)}','{admin,accountant}','Transfer to validate'), ('${U(62)}','${U(11)}','{student}','New homework'), ('${U(63)}', null, '{owner}', 'New school'), ('${U(64)}','${U(12)}','{admin}','Other school');
+  insert into public.notifications (school_id, roles, classroom_id, title) values ('${U(11)}','{student}','${U(42)}','Another class');
+  insert into public.notifications (school_id, roles, user_ids, title) values ('${U(11)}','{student}','{${U(99)}}','Someone else');`)
+r = await as(adminA, 'select title from public.notifications'); check('an admin sees only the admin notifications of their school', r.rows?.length === 1 && r.rows[0].title === 'Transfer to validate', r)
+r = await as(studA, 'select title from public.notifications'); check('a student sees only their own: not another class\'s or another person\'s', r.rows?.length === 1 && r.rows[0].title === 'New homework', r)
+r = await as(owner, 'select title from public.notifications where school_id is null'); check('the owner sees platform notifications', r.rows?.length === 1, r)
+r = await as(adminA, 'select title from public.notifications where school_id is null'); check('a school admin cannot see platform notifications', (r.rows?.length ?? 0) === 0, r)
+r = await as(adminA, `insert into public.notifications (school_id, roles, title) values ('${U(11)}','{student}','Spam')`); check('nobody signed in can write a notification directly', !!r.err, r)
+r = await as(studA, `insert into public.notification_reads (notification_id) values ('${U(62)}')`); check('a student can mark their notification as read', !r.err, r)
+r = await as(studA, `insert into public.notification_reads (notification_id) values ('${U(61)}')`); check('a student cannot mark a notification they cannot see', !!r.err, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)

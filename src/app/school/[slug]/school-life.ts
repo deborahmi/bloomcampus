@@ -1,9 +1,11 @@
 'use server'
 
+import { NOTE_PICTURES, notePicturePath, removePhotoFiles, saveNotePicture } from '@/lib/photos'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isMonth, payLines } from '@/lib/payroll'
+import { notify } from '@/lib/notify'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 function back(slug: string, page: string, error?: string, ok?: string): never {
@@ -28,7 +30,35 @@ export async function saveNote(fd: FormData) {
   const { error, data } = id
     ? await supabase.from('lesson_notes').update(row).eq('school_id', school.id).eq('id', id).select('id')
     : await supabase.from('lesson_notes').insert({ ...row, school_id: school.id, created_by: userId }).select('id')
-  back(slug, page, error || !data?.length ? 'You can only write notes for a subject you teach.' : undefined)
+  // Pictures: new ones are added and ticked ones removed, once the note itself is safely saved.
+  let pictureProblem: string | undefined
+  const files = fd.getAll('pictures').filter((f): f is File => f instanceof File && f.size > 0)
+  const drop = fd.getAll('drop').map(String)
+  if (!error && data?.length && (files.length || drop.length)) {
+    const noteId = data[0].id as string
+    const { data: cur } = await supabase.from('lesson_notes').select('images').eq('id', noteId).maybeSingle()
+    const kept = ((cur?.images ?? []) as string[]).filter((x) => !drop.includes(x))
+    const gone = ((cur?.images ?? []) as string[]).filter((x) => drop.includes(x) && notePicturePath(school.id, x))
+    const added: string[] = []
+    if (kept.length + files.length > NOTE_PICTURES) pictureProblem = `The note was saved, but a note can hold ${NOTE_PICTURES} pictures at most. Remove some first.`
+    else {
+      try {
+        for (const [i, file] of files.entries()) {
+          const saved = await saveNotePicture(file, school.id, noteId, i)
+          if (saved.path) added.push(saved.path)
+          else pictureProblem = `The note was saved, but not every picture. ${saved.error}`
+        }
+      } catch { pictureProblem = 'The note was saved, but pictures cannot be added yet: the server is missing its secret key.' }
+    }
+    const { data: done } = await supabase.from('lesson_notes').update({ images: [...kept, ...added] }).eq('school_id', school.id).eq('id', noteId).select('id')
+    if (done?.length) await removePhotoFiles(gone)
+    else await removePhotoFiles(added)
+  }
+  if (!id && !error && data?.length) {
+    const { data: link } = await supabase.from('class_subjects').select('classroom_id').eq('school_id', school.id).eq('id', cs).maybeSingle()
+    if (link) await notify({ school: school.id, roles: ['student'], classroom: link.classroom_id, title: 'New lesson note', body: topic, go: 'snotes' })
+  }
+  back(slug, page, error || !data?.length ? 'You can only write notes for a subject you teach.' : pictureProblem)
 }
 
 export async function deleteNote(fd: FormData) {
@@ -46,7 +76,8 @@ export async function saveNewsletter(fd: FormData) {
   const title = t(fd, 'title')
   const body = t(fd, 'body')
   if (!title || !body) back(slug, 'news', 'Enter a title and the message.')
-  const row = { title, body, issue_date: isDay(t(fd, 'issue_date')) ? t(fd, 'issue_date') : today(), audience: ['nursery_primary', 'secondary'].includes(t(fd, 'audience')) ? t(fd, 'audience') : 'all' }
+  if (!t(fd, 'term_id')) back(slug, 'news', 'Choose the term this newsletter is for. Set the current term under Academic Terms if none is listed.')
+  const row = { term_id: t(fd, 'term_id'), title, body, issue_date: isDay(t(fd, 'issue_date')) ? t(fd, 'issue_date') : today(), audience: ['nursery_primary', 'secondary'].includes(t(fd, 'audience')) ? t(fd, 'audience') : 'all' }
   const id = t(fd, 'id')
   let author: string | null = null
   if (!id) {
@@ -56,7 +87,8 @@ export async function saveNewsletter(fd: FormData) {
   const { error, data } = id
     ? await supabase.from('newsletters').update(row).eq('school_id', school.id).eq('id', id).select('id')
     : await supabase.from('newsletters').insert({ ...row, school_id: school.id, created_by: userId, author }).select('id')
-  back(slug, 'news', error || !data?.length ? 'Only the school admin, principal, vice principal and head teacher can write newsletters.' : undefined)
+  if (!id && !error && data?.length) await notify({ school: school.id, roles: ['student'], title: 'New newsletter', body: title, go: 'nl' })
+  back(slug, `news?term=${row.term_id}`, error || !data?.length ? 'Only the school admin, principal, vice principal and head teacher can write newsletters.' : undefined)
 }
 
 export async function deleteNewsletter(fd: FormData) {
@@ -112,6 +144,7 @@ export async function payrollStep(fd: FormData) {
     if (!lines.length) back(slug, page, 'There are no active staff to pay.')
     if (!(total > 0)) back(slug, page, 'No salaries have been entered yet. Open each staff member and enter their salary first.')
     const { error } = await supabase.from('payroll_runs').upsert({ school_id: school.id, month, status: 'submitted', lines, total, submitted_by: userId, updated_at: now })
+    if (!error) await notify({ school: school.id, roles: ['admin'], title: 'Payroll needs your verification', body: `Payroll for ${month} was submitted by the accountant/bursar.`, go: 'exp' })
     back(slug, page, error ? 'The payroll could not be submitted.' : undefined, 'Payroll submitted. The school admin can now verify it.')
   }
 
@@ -120,10 +153,19 @@ export async function payrollStep(fd: FormData) {
     const { data, error } = await supabase.from('payroll_runs').update({ status: to, updated_at: now, ...extra }).eq('school_id', school.id).eq('month', month).in('status', from).select('month')
     return !error && !!data?.length
   }
-  if (step === 'verify') back(slug, page, (await move(['submitted'], 'verified', { verified_by: userId })) ? undefined : 'Only a submitted payroll can be verified.', 'Payroll verified. Salaries can now be paid.')
-  if (step === 'back') back(slug, page, (await move(['submitted', 'verified'], 'draft', { verified_by: null })) ? undefined : 'This payroll cannot be sent back.', 'Payroll sent back to draft.')
+  if (step === 'verify') {
+    const done = await move(['submitted'], 'verified', { verified_by: userId })
+    if (done) await notify({ school: school.id, roles: ['accountant'], title: 'Payroll verified', body: `Payroll for ${month} is verified. You can pay salaries now.`, go: 'exp' })
+    back(slug, page, done ? undefined : 'Only a submitted payroll can be verified.', 'Payroll verified. Salaries can now be paid.')
+  }
+  if (step === 'back') {
+    const done = await move(['submitted', 'verified'], 'draft', { verified_by: null })
+    if (done) await notify({ school: school.id, roles: ['accountant'], title: 'Payroll returned', body: `Payroll for ${month} was returned to draft.`, go: 'exp' })
+    back(slug, page, done ? undefined : 'This payroll cannot be sent back.', 'Payroll sent back to draft.')
+  }
   if (step === 'paid') {
     if (!(await move(['verified'], 'paid'))) back(slug, page, 'Only a verified payroll can be marked as paid.')
+    await notify({ school: school.id, roles: ['teacher', 'house_staff', 'principal', 'vice_principal', 'head_teacher', 'accountant'], title: 'Salaries paid', body: `Salaries for ${month} have been paid.` })
     const { error } = await supabase.from('expenses').insert({ school_id: school.id, item: `Staff salaries, ${month}`, category: 'Payroll', amount: Number(run?.total ?? 0), spent_on: today(), payroll_month: month, created_by: userId })
     back(slug, page, error ? 'The payroll is marked paid, but it could not be added to Expenses. Add it there by hand.' : undefined, 'Salaries marked as paid and added to Expenses.')
   }

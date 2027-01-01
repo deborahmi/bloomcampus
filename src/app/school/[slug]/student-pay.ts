@@ -1,5 +1,7 @@
 'use server'
 
+import { naira } from '@/lib/plans'
+import { FINANCE, notify } from '@/lib/notify'
 import { randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -76,6 +78,7 @@ export async function studentTransfer(fd: FormData) {
   if (!depositor || !teller) back(o.slug, o.term, 'Enter the depositor’s name and the teller number or reference.')
   const day = t(fd, 'paid_on')
   await saveWaiting(o, { method: 'bank_transfer', reference: teller, note: `Depositor: ${depositor}${t(fd, 'bank') ? ` · Bank: ${t(fd, 'bank')}` : ''}`, ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { paid_at: `${day}T12:00:00Z` } : {}) })
+  await notify({ school: o.ctx.school.id, roles: FINANCE, title: 'Bank transfer to validate', body: `${naira(o.amount)} is waiting to be checked.`, go: 'feestat' })
   back(o.slug, o.term, undefined, 'Thank you. The school will check your transfer and your receipt will appear here.')
 }
 

@@ -1,4 +1,4 @@
-import { fullAddress, inkOn } from '@/lib/colour'
+import { fullAddress, inkOn, schoolColours, stripes } from '@/lib/colour'
 import { admissionOpen, positionsOf, prefsOf } from '@/lib/admissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Modal } from '@/components/modal'
@@ -43,6 +43,7 @@ async function Site({ params }: Props) {
   const brand2 = /^#[0-9a-f]{6}$/i.test(v('c2')) ? v('c2') : '#f0b429'
   // Text on each of the school's two colours: dark text on a light colour, light text on a dark one.
   const style = { '--brand': brand, '--brand2': brand2, '--on': inkOn(brand), '--on2': inkOn(brand2) } as React.CSSProperties
+  const colours = schoolColours(school.profile)
   const levels = (school.levels as string[]).map((l) => LEVEL[l] ?? l)
   const open = admissionOpen(school.profile, new Date().toISOString().slice(0, 10))
   const deadline = prefsOf(school.profile).admDeadline
@@ -62,6 +63,7 @@ async function Site({ params }: Props) {
         <LoginButton label="🔐 Login" className="btn" school={{ name: school.name, slug: school.slug }} />
       </div>
       <main className="site" style={style}>
+        {colours.length > 2 ? <div aria-hidden style={{ height: 10, background: stripes(colours) }} /> : null}
         <div className="hero">
           {logoUrl(school.profile) ? (
             // eslint-disable-next-line @next/next/no-img-element -- served from the school's own storage

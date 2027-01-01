@@ -1,3 +1,4 @@
+import { planGate } from '../plan-gate'
 import { logoUrl } from '@/lib/logo'
 import { prefsOf } from '@/lib/admissions'
 import Link from 'next/link'
@@ -17,6 +18,8 @@ export default async function MyReportCard({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
   const { supabase, school, userId } = await getSchool(slug)
+  const gate = await planGate(slug, 'Report cards')
+  if (gate) return gate
   const { data: me } = await supabase.from('students').select('id, classroom_id, gender').eq('school_id', school.id).eq('user_id', userId).maybeSingle()
   if (!me) return (<><h2>My report card</h2><div className="card">This page is for students and their parents.</div></>)
   const [{ data: terms }, { data: prof }] = await Promise.all([

@@ -260,8 +260,14 @@ export async function saveProfile(fd: FormData) {
     admS: fd.get('admS') === 'on', admF: fd.get('admF') === 'on', d1: t(fd, 'd1'), d2: t(fd, 'd2'), ex: t(fd, 'ex'), iv: t(fd, 'iv'),
   }
   const { data: old } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  // A third and fourth colour are kept only when the school says it has that many.
+  const many = Math.min(4, Math.max(2, Number(t(fd, 'colours')) || 2))
+  const kept = { ...((old?.profile ?? {}) as Record<string, unknown>) }
+  delete kept.c3
+  delete kept.c4
+  const more = { ...(many >= 3 ? { c3: colour('c3', '#ffffff') } : {}), ...(many >= 4 ? { c4: colour('c4', '#111111') } : {}) }
   const mode = ['day', 'boarding', 'both'].includes(t(fd, 'boarding_mode')) ? t(fd, 'boarding_mode') : school.boarding_mode
-  const { error, data } = await supabase.from('schools').update({ name, boarding_mode: mode, profile: { ...((old?.profile ?? {}) as Record<string, unknown>), ...profile } }).eq('id', school.id).select('id')
+  const { error, data } = await supabase.from('schools').update({ name, boarding_mode: mode, profile: { ...kept, ...profile, ...more } }).eq('id', school.id).select('id')
   if (!error && !data?.length) back(slug, 'profile', 'Only the school admin can change the school profile.')
   // A day school has no boarders and a boarding school no day students, so every student follows the school.
   if (!error && mode !== school.boarding_mode && mode !== 'both') await supabase.from('students').update({ residence: mode }).eq('school_id', school.id).neq('residence', mode)

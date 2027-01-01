@@ -1,3 +1,6 @@
+import { NOTE_PICTURES, notePicturePath, photoUrls } from '@/lib/photos'
+import { PictureInput } from '@/components/picture-input'
+import { NotePictures } from '../note-pictures'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
@@ -7,7 +10,7 @@ import { deleteNote, saveNote } from '../school-life'
 import { Notice } from '../notice'
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; subject?: string }> }
-type Note = { id: string; class_subject_id: string; term_id: string | null; week: number | null; topic: string; body: string; created_at: string }
+type Note = { id: string; class_subject_id: string; term_id: string | null; week: number | null; topic: string; body: string; images: string[]; created_at: string }
 const folder = { display: 'inline-block', width: 170, margin: '0 10px 10px 0', padding: 14, border: '1px solid var(--ln)', borderRadius: 12, background: 'var(--sf)', color: 'var(--tx)', textDecoration: 'none', verticalAlign: 'top' } as const
 
 export default async function LessonNotes({ params, searchParams }: Props) {
@@ -16,13 +19,14 @@ export default async function LessonNotes({ params, searchParams }: Props) {
   const { supabase, school, canManage, roles, isOwner, userId } = await getSchool(slug)
   if (!isOwner && !roles.some((r) => r !== 'student')) return (<><h2>Lesson Notes</h2><div className="card">Students read their notes under My portal, then Lesson notes.</div></>)
   const [{ data: rows }, { data: rooms }, { data: taught }, { data: subjects }, { data: me }, { data: term }] = await Promise.all([
-    supabase.from('lesson_notes').select('id, class_subject_id, term_id, week, topic, body, created_at').eq('school_id', school.id).order('week').order('created_at').limit(2000),
+    supabase.from('lesson_notes').select('id, class_subject_id, term_id, week, topic, body, images, created_at').eq('school_id', school.id).order('week').order('created_at').limit(2000),
     supabase.from('classrooms').select('id, name, class_teacher_id, second_teacher_id').eq('school_id', school.id).order('sort_order').order('name'),
     supabase.from('class_subjects').select('id, classroom_id, subject_id, teacher_id').eq('school_id', school.id),
     supabase.from('subjects').select('id, name').eq('school_id', school.id).order('name'),
     supabase.from('staff').select('id').eq('school_id', school.id).eq('user_id', userId).maybeSingle(),
     supabase.from('terms').select('id').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
   ])
+  const pics = await photoUrls(((rows ?? []) as Note[]).flatMap((n) => (n.images ?? []).filter((x) => notePicturePath(school.id, x))))
   const room = new Map((rooms ?? []).map((r) => [r.id, r]))
   const cs = new Map((taught ?? []).map((x) => [x.id, x]))
   const canWrite = (x: { classroom_id: string; teacher_id: string | null }) => canManage || (!!me && (x.teacher_id === me.id || room.get(x.classroom_id)?.class_teacher_id === me.id || room.get(x.classroom_id)?.second_teacher_id === me.id))
@@ -60,6 +64,18 @@ export default async function LessonNotes({ params, searchParams }: Props) {
       <input name="topic" type="text" defaultValue={note?.topic ?? ''} aria-label="Topic" required />
       <label>Notes</label>
       <textarea name="body" rows={12} defaultValue={note?.body ?? ''} aria-label="Notes" style={{ minHeight: 280 }} />
+      {note?.images?.length ? (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '10px 0 0' }}>
+          {note.images.filter((x) => pics.has(x)).map((x) => (
+            <label key={x} className="chk" style={{ flexDirection: 'column', alignItems: 'flex-start', margin: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a private picture behind a one-hour link */}
+              <img src={pics.get(x)} alt="" style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 8 }} />
+              <span><input type="checkbox" name="drop" value={x} /> Remove</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+      <PictureInput name="pictures" max={NOTE_PICTURES - (note?.images?.length ?? 0)} label="Add pictures" />
       <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>
     </form>
   )
@@ -127,7 +143,7 @@ export default async function LessonNotes({ params, searchParams }: Props) {
                     <td>{n.created_at.slice(0, 10)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <Modal label="Read" title={n.topic} className="lnk" wide><p className="hint">{subject.name} · {room.get(q.class!)?.name}{n.week ? ` · Week ${n.week}` : ''}</p><div style={{ whiteSpace: 'pre-wrap' }}>{n.body || 'No notes written yet.'}</div></Modal>
+                        <Modal label="Read" title={n.topic} className="lnk" wide><p className="hint">{subject.name} · {room.get(q.class!)?.name}{n.week ? ` · Week ${n.week}` : ''}</p><div style={{ whiteSpace: 'pre-wrap' }}>{n.body || 'No notes written yet.'}</div><NotePictures urls={(n.images ?? []).map((x) => pics.get(x)).filter((u): u is string => !!u)} /></Modal>
                         {of && canWrite(of) ? (
                           <>
                             <Modal label="Edit" title="Edit lesson note" className="lnk" wide>{form(n)}</Modal>

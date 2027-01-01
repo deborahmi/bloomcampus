@@ -1,3 +1,4 @@
+import { notify } from '@/lib/notify'
 import { NextResponse, type NextRequest } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { checkPayment, platformKey, schoolKey } from '@/lib/paystack'
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
     return go(`${page}?error=${encodeURIComponent('Paystack has not confirmed this payment. If you were charged, contact Bloom Campus with your reference.')}`)
   }
   await admin.from('plan_payments').update({ status: 'paid', decided_at: new Date().toISOString() }).eq('id', payment.id).eq('status', 'pending')
+  await notify({ roles: ['owner'], title: 'Payment received', body: `₦${Math.round(Number(payment.amount)).toLocaleString('en-NG')} by Paystack for a school plan.`, go: 'spay' })
   return go(`${page}?ok=${encodeURIComponent('Payment received. Thank you.')}`)
 }
 

@@ -71,3 +71,21 @@ export async function saveGalleryFile(file: File, schoolId: string, n: number): 
   const { error } = await createAdminClient().storage.from('logos').upload(path, bytes, { contentType: 'image/jpeg', cacheControl: '31536000' })
   return error ? { error: 'A picture could not be saved. Please try again.' } : { path }
 }
+
+// Pictures attached to a lesson note. They go in the private bucket: only people the page has already
+// allowed to read the note are given links to them.
+export const NOTE_PICTURES = 6
+export const notePicturePath = (schoolId: string, path: unknown): path is string => typeof path === 'string' && new RegExp(`^${schoolId}/notes/[0-9a-f-]{36}-\\d+-\\d+\\.(jpg|png|webp)$`).test(path)
+export async function saveNotePicture(file: File, schoolId: string, noteId: string, n: number): Promise<{ path?: string; error?: string }> {
+  if (file.size > PHOTO_LIMIT) return { error: 'One of the pictures is larger than 2 MB. Choose a smaller picture.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const kind = pictureKind(bytes)
+  if (!kind) return { error: 'The pictures must be JPG, PNG or WebP.' }
+  const path = `${schoolId}/notes/${noteId}-${Date.now()}-${n}.${kind === 'jpeg' ? 'jpg' : kind}`
+  const { error } = await createAdminClient().storage.from(BUCKET).upload(path, bytes, { contentType: `image/${kind}`, cacheControl: '3600' })
+  return error ? { error: 'A picture could not be saved. Please try again.' } : { path }
+}
+export async function removePhotoFiles(paths: string[]) {
+  if (!paths.length) return
+  try { await createAdminClient().storage.from(BUCKET).remove(paths) } catch { /* an unused file left behind does no harm */ }
+}

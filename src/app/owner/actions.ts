@@ -1,5 +1,8 @@
 'use server'
 
+import { cleanEvent, fromPreset, themeOf, type SiteTheme } from '@/lib/site-theme'
+import { naira } from '@/lib/plans'
+import { notify } from '@/lib/notify'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { readBank } from '@/lib/bank'
@@ -84,7 +87,8 @@ export async function decidePayment(fd: FormData) {
   const id = text(fd, 'id')
   const status = text(fd, 'decision') === 'paid' ? 'paid' : 'rejected'
   if (!id) return
-  await createAdminClient().from('plan_payments').update({ status, decided_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending')
+  const { data: done } = await createAdminClient().from('plan_payments').update({ status, decided_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending').select('school_id, amount, students')
+  if (done?.length) await notify({ school: done[0].school_id, roles: ['admin'], title: status === 'paid' ? 'Bloom Campus confirmed your payment' : 'Payment not confirmed', body: status === 'paid' ? `${naira(done[0].amount)} for ${done[0].students} students was received. Thank you.` : `We could not confirm your transfer of ${naira(done[0].amount)}. Please contact Bloom Campus.`, go: 'billing' })
   revalidatePath('/owner', 'layout')
 }
 
@@ -140,6 +144,10 @@ export async function postNotice(fd: FormData) {
   const audience = text(fd, 'audience')
   const expires = text(fd, 'expires_on')
   const { error } = await supabase.from('platform_notices').insert({ title, body, audience: ['staff', 'admins'].includes(audience) ? audience : 'everyone', school_ids: schools.length ? schools : null, expires_on: /^\d{4}-\d{2}-\d{2}$/.test(expires) ? expires : null })
+  if (!error) {
+    const { data: all } = schools.length ? { data: schools.map((id) => ({ id })) } : await supabase.from('schools').select('id').eq('status', 'active').limit(2000)
+    await notify(...(all ?? []).map((s) => ({ school: s.id, roles: ['admin'], title: 'New notice from Bloom Campus', body: title, go: 'notice' })))
+  }
   redirect(`/owner/notice?${error ? `error=${encodeURIComponent('The notice could not be posted.')}` : `ok=${encodeURIComponent('Notice posted.')}`}`)
 }
 
@@ -147,4 +155,54 @@ export async function deleteNotice(fd: FormData) {
   const supabase = await requireOwner()
   await supabase.from('platform_notices').delete().eq('id', text(fd, 'id'))
   redirect('/owner/notice')
+}
+
+// ---------- website theme ----------
+const themesBack = (error?: string, ok?: string): never => redirect(`/owner/themes${error ? `?error=${encodeURIComponent(error)}` : ok ? `?ok=${encodeURIComponent(ok)}` : ''}`)
+const lagosToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
+// Reads the saved theme, lets the caller change it, and saves it back. Only the owner gets this far.
+async function changeTheme(change: (t: SiteTheme) => SiteTheme | string): Promise<string | undefined> {
+  await requireOwner()
+  let admin
+  try { admin = createAdminClient() } catch { return 'The theme cannot be saved yet: the server is missing its secret key.' }
+  const { data } = await admin.from('platform_settings').select('theme').maybeSingle()
+  const next = change(themeOf(data?.theme))
+  if (typeof next === 'string') return next
+  const { error } = await admin.from('platform_settings').update({ theme: next }).eq('id', true)
+  return error ? 'The theme could not be saved. Please try again.' : undefined
+}
+
+export async function saveThemeRule(fd: FormData) {
+  const theme = Number(text(fd, 'theme'))
+  const error = await changeTheme((t) => ({ ...t, mode: text(fd, 'mode') === 'one' ? 'one' : 'all', theme: theme >= 0 && theme <= 4 ? Math.floor(theme) : t.theme, modes: text(fd, 'modes') !== 'light' }))
+  themesBack(error, 'Saved. It applies to the whole website within a minute.')
+}
+
+export async function addEvent(fd: FormData) {
+  const error = await changeTheme((t) => {
+    if (t.events.length >= 30) return 'You have the most events the page can hold. Delete one first.'
+    const made = fromPreset(text(fd, 'preset'), lagosToday(), t.events.map((e) => e.id))
+    return made ? { ...t, events: [...t.events, made] } : 'Choose an event to add.'
+  })
+  themesBack(error, 'Event added. It is off until you turn it on or tell it to use its dates.')
+}
+
+export async function saveEvent(fd: FormData) {
+  const id = text(fd, 'id')
+  const step = text(fd, 'step')
+  const error = await changeTheme((t) => {
+    const old = t.events.find((e) => e.id === id)
+    if (!old) return 'That event was not found.'
+    if (step === 'delete') return { ...t, events: t.events.filter((e) => e.id !== id) }
+    const state = step === 'on' ? 'on' : step === 'off' ? 'off' : step === 'dates' ? 'dates' : old.state
+    const next = cleanEvent({
+      id, name: text(fd, 'name'), emoji: text(fd, 'emoji'), start: text(fd, 'start'), end: text(fd, 'end'), deco: text(fd, 'deco'), syms: text(fd, 'syms'),
+      recolor: fd.get('recolor') === 'on', b1: text(fd, 'b1'), b2: text(fd, 'b2'), sb: text(fd, 'sb'), msg: text(fd, 'msg'), banner: fd.get('banner') === 'on', state,
+    })
+    if (next.end && next.start && next.end < next.start) return 'The end date is before the start date.'
+    if (state === 'dates' && !next.start) return 'Give the event a start date before telling it to use its dates.'
+    // Only one event can be switched on by hand at a time.
+    return { ...t, events: t.events.map((e) => (e.id === id ? next : state === 'on' && e.state === 'on' ? { ...e, state: 'off' as const } : e)) }
+  })
+  themesBack(error, step === 'delete' ? 'Event deleted.' : 'Event saved. The website follows within a minute.')
 }

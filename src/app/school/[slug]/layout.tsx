@@ -9,6 +9,7 @@ import { BranchPicker } from '@/components/branch-picker'
 import { Busy } from '@/components/busy'
 import { ThemePicker } from '@/components/theme-picker'
 import { Loader } from '@/components/loader'
+import { Bell } from '@/components/bell'
 import '../../proto.css'
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> }
@@ -42,6 +43,7 @@ async function Shell({ children, params }: Props) {
         {sisters && sisters.length > 1 ? <BranchPicker current={slug} branches={sisters.map((b) => ({ slug: b.slug, label: b.branch_name ? `${b.branch_name} branch` : b.name }))} /> : null}
         <span className="hint sn">{school.name}</span>
         <div className="tabs">
+          <Bell slug={slug} />
           <ThemePicker />
           <Link className="tab on" href={`/school/${slug}`}>{isOwner ? 'School portal' : 'My portal'}</Link>
           <Link className="tab" href={`/s/${slug}`}>Public portfolio</Link>

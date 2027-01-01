@@ -1,5 +1,7 @@
 'use server'
 
+import { naira } from '@/lib/plans'
+import { notify } from '@/lib/notify'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { autoAllocate, ledger, RULES } from '@/lib/fees'
@@ -33,6 +35,7 @@ export async function saveBill(fd: FormData) {
   }
   const id = t(fd, 'id')
   const { error, data } = id ? await supabase.from('bills').update(row).eq('school_id', school.id).eq('id', id).select('id') : await supabase.from('bills').insert(row).select('id')
+  if (!id && !error && data?.length) await notify({ school: school.id, roles: ['student'], classroom: row.classroom_id, title: 'New bill added', body: `${name}: ${naira(amount)}${row.due_on ? `, due ${row.due_on}` : ''}`, go: 'pay2' })
   back(slug, page, error || !data?.length ? denied : undefined)
 }
 
@@ -86,6 +89,8 @@ export async function recordPayment(fd: FormData) {
     p_paid_at: /^\d{4}-\d{2}-\d{2}$/.test(day) && day !== new Date().toISOString().slice(0, 10) ? `${day}T12:00:00Z` : new Date().toISOString(), p_allocations: shares,
   })
   if (error || !id) back(slug, page, denied)
+  const { data: who } = await supabase.from('students').select('user_id').eq('school_id', school.id).eq('id', student).maybeSingle()
+  await notify({ school: school.id, roles: ['student'], users: [who?.user_id], title: 'Payment recorded', body: `${naira(amount)} was recorded. Your receipt is ready.`, go: 'srcpt' })
   redirect(`/school/${slug}/receipt/${id}`)
 }
 
@@ -116,11 +121,15 @@ export async function decideTransfer(fd: FormData) {
   const { supabase, school, canFinance } = await getSchool(slug)
   if (!canFinance) back(slug, 'feestat', denied)
   const id = t(fd, 'id')
+  const { data: paid } = await supabase.from('payments').select('amount, students ( user_id )').eq('school_id', school.id).eq('id', id).maybeSingle()
+  const payer = (paid?.students as unknown as { user_id: string | null } | null)?.user_id
   if (t(fd, 'decision') === 'confirm') {
     const { data: number, error } = await supabase.rpc('confirm_payment', { p_payment: id })
+    if (!error && number) await notify({ school: school.id, roles: ['student'], users: [payer], title: 'Transfer approved', body: `Your transfer of ${naira(Number(paid?.amount ?? 0))} was approved. Receipt ${number} is ready.`, go: 'srcpt' })
     back(slug, 'feestat', error || !number ? 'That payment could not be confirmed.' : undefined, `Payment confirmed. Receipt ${number} is ready.`)
   }
   const { error, data } = await supabase.from('payments').update({ status: 'rejected' }).eq('school_id', school.id).eq('id', id).eq('status', 'pending_review').select('id')
+  if (!error && data?.length) await notify({ school: school.id, roles: ['student'], users: [payer], title: 'Transfer not approved', body: `Your transfer of ${naira(Number(paid?.amount ?? 0))} was rejected. Please contact the school.`, go: 'pay2' })
   back(slug, 'feestat', error || !data?.length ? 'That payment could not be rejected.' : undefined, 'Transfer rejected. It does not count towards the student’s fees.')
 }
 

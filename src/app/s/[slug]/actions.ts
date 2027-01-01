@@ -1,5 +1,6 @@
 'use server'
 
+import { MGMT, notify } from '@/lib/notify'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { admissionOpen, positionsOf } from '@/lib/admissions'
 
@@ -38,5 +39,6 @@ export async function apply(_prev: ApplyState, fd: FormData): Promise<ApplyState
     school_id: school.id, kind, name, wanted, phone, email: email || null, note: t(fd, 'note', 600) || null,
     gender: ['Male', 'Female'].includes(t(fd, 'gender', 10)) ? t(fd, 'gender', 10) : null, date_of_birth: birth || null, guardian_name: kind === 'student' ? t(fd, 'guardian_name', 120) : null,
   })
+  if (!error) await notify({ school: school.id, roles: MGMT, title: kind === 'student' ? 'New admission application' : 'New staff application', body: `${name} · ${wanted}`, go: 'adm' })
   return error ? { error: 'Your application could not be sent. Please try again.' } : { ok: 'Thank you. Your application has been sent to the school. They will contact you on the phone number you gave.' }
 }

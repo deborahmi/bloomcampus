@@ -1,5 +1,6 @@
 'use server'
 
+import { notify } from '@/lib/notify'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 
@@ -23,6 +24,10 @@ export async function saveHomework(fd: FormData) {
   if (!isDay(due)) back(slug, 'hw', 'Choose the due date.')
   if (!tasks.length) back(slug, 'hw', 'Write at least one task.')
   const { error } = await supabase.from('homework').insert({ school_id: school.id, class_subject_id: cs, due_on: due, calculator: fd.get('calculator') === 'on', tasks, created_by: userId })
+  if (!error) {
+    const { data: link } = await supabase.from('class_subjects').select('classroom_id').eq('school_id', school.id).eq('id', cs).maybeSingle()
+    if (link) await notify({ school: school.id, roles: ['student'], classroom: link.classroom_id, title: 'New homework', body: `${tasks[0].text.slice(0, 80)} · due ${due}`, go: 'shw' })
+  }
   back(slug, 'hw', error ? 'You can only set homework for a subject you teach.' : undefined)
 }
 

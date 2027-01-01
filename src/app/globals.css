@@ -80,3 +80,10 @@ html[data-ct="0"] .totop { background: #6d4aff; } html[data-ct="1"] .totop { bac
 
 /* Dark mode: the browser's own controls (date pickers, dropdown lists, filled-in boxes) go dark too. */
 html[data-mode="dark"] { color-scheme: dark; }
+
+/* Event themes: symbols drifting down or up the page. They never block a click and stop for people who ask for less motion. */
+.evfx { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 8; }
+.evfx span { position: absolute; top: 0; opacity: .75; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
+@keyframes evfall { from { transform: translateY(-10vh) rotate(0deg); } to { transform: translateY(110vh) rotate(360deg); } }
+@keyframes evrise { from { transform: translateY(110vh) rotate(0deg); } to { transform: translateY(-10vh) rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .evfx { display: none; } }

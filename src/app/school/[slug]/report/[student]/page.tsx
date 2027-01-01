@@ -1,3 +1,4 @@
+import { planGate } from '../../plan-gate'
 import { logoUrl } from '@/lib/logo'
 import { classScope, inScope } from '@/lib/class-teacher'
 import Link from 'next/link'
@@ -16,6 +17,8 @@ export default async function ReportCard({ params, searchParams }: Props) {
   const { slug, student } = await params
   const q = await searchParams
   const { supabase, school, canManage } = await getSchool(slug)
+  const gate = await planGate(slug, 'Report cards')
+  if (gate) return gate
   const [{ data: s }, { data: terms }, { data: prof }] = await Promise.all([
     supabase.from('students').select('id, classroom_id, gender').eq('school_id', school.id).eq('id', student).maybeSingle(),
     supabase.from('terms').select('id, session_year, term_no, is_current, next_term_begins').eq('school_id', school.id),

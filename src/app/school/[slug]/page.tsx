@@ -1,8 +1,13 @@
+import Link from 'next/link'
 import { getSchool } from '@/lib/school'
+import { planStanding } from '@/lib/billing'
+import { PAUSED } from '@/lib/plan-lock'
+import { naira } from '@/lib/plans'
 
 export default async function Statistics({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const { supabase, school, canManage } = await getSchool(slug)
+  const { supabase, school, canManage, canAdmin, isOwner } = await getSchool(slug)
+  const plan = canAdmin && !isOwner ? await planStanding(school) : null
   const [{ data: students }, { data: rooms }, { data: term }] = await Promise.all([
     supabase.from('students').select('gender, status, classroom_id').eq('school_id', school.id),
     supabase.from('classrooms').select('id, level').eq('school_id', school.id),
@@ -16,6 +21,14 @@ export default async function Statistics({ params }: { params: Promise<{ slug: s
   return (
     <>
       <h2>Statistics</h2>
+      {plan && plan.owing > 0 ? (
+        <div className="card no" style={{ fontWeight: 400 }}>
+          <b>{plan.locked ? `Your Bloom Campus plan is overdue, so ${PAUSED} are paused.` : 'Your Bloom Campus plan for this term is not fully paid.'}</b>{' '}
+          {naira(plan.owing)} is left for {plan.left} student{plan.left === 1 ? '' : 's'}.{' '}
+          {plan.locked ? 'They open again as soon as it is paid.' : `Please pay by ${plan.graceEnds} to keep ${PAUSED} open.`}{' '}
+          <Link href={`/school/${slug}/billing`}>Go to Plan &amp; Billing</Link>
+        </div>
+      ) : null}
       <p className="hint">
         Whole school{term ? ` · ${['First', 'Second', 'Third'][term.term_no - 1]} Term ${term.session_year}/${String(term.session_year + 1).slice(2)}` : ' · no current term set'}
       </p>

@@ -1,3 +1,4 @@
+import { ColourCount } from './colour-count'
 import { fullAddress, NIGERIAN_STATES } from '@/lib/colour'
 import { getSchool } from '@/lib/school'
 import { siteOrigin } from '@/lib/origin'
@@ -79,6 +80,7 @@ export default async function Profile({ params, searchParams }: Props) {
               <div><label htmlFor="p3">Main colour</label><input id="p3" name="c1" type="color" defaultValue={v('c1') || '#7a1f3d'} /></div>
               <div><label htmlFor="p4">Second colour</label><input id="p4" name="c2" type="color" defaultValue={v('c2') || '#f0b429'} /></div>
             </div>
+            <ColourCount start={v('c4') ? 4 : v('c3') ? 3 : 2} c3={v('c3') || '#ffffff'} c4={v('c4') || '#111111'} />
             <label htmlFor="p0">Day or boarding</label>
             <select id="p0" name="boarding_mode" defaultValue={school.boarding_mode}>
               <option value="day">Day school only</option>

@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 // Pages anyone may open without signing in: the landing page, sign-in, and each school's public website.
-const PUBLIC = [/^\/$/, /^\/login(\/|$)/, /^\/register(\/|$)/, /^\/api\/paystack\//, /^\/s\//, /^\/auth\//]
+const PUBLIC = [/^\/$/, /^\/login(\/|$)/, /^\/register(\/|$)/, /^\/api\/paystack\//, /^\/api\/theme$/, /^\/s\//, /^\/auth\//]
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })

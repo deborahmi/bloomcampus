@@ -1,5 +1,7 @@
 'use server'
 
+import { notify } from '@/lib/notify'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { hostelContext } from '@/lib/boarding-data'
@@ -117,6 +119,7 @@ export async function saveRoll(fd: FormData) {
   if (!rows.length) back(slug, here, 'Mark at least one boarder.')
   const { error } = await c.supabase.from('hostel_roll').upsert(rows)
   const absent = rows.filter((r) => r.status === 'Absent').length
+  if (!error && absent) await notify({ school: c.school.id, roles: ['admin'], title: `Absent at roll call: ${hostel.name}`, body: `${rows.filter((r) => r.status === 'Absent').map((r) => { const b = c.boarders.find((x) => x.id === r.student_id); return b ? c.name(b) : '' }).filter(Boolean).join(', ')} (${session}, ${day})`, go: 'hroll' })
   back(slug, here, error ? notYours : undefined, `Roll call saved${absent ? `: ${absent} absent` : ''}.`)
 }
 
@@ -160,6 +163,7 @@ export async function allocateBunk(fd: FormData) {
   const bed = Math.floor(Number(bedText))
   if (!room || !(bed >= 1 && bed <= room.beds)) back(slug, here, 'Choose a free bunk. If none is listed, this hostel is full.')
   const { error } = await c.supabase.from('hostel_allocations').upsert({ student_id: pupil.id, school_id: c.school.id, hostel_id: hostel.id, room_id: room.id, bed })
+  if (!error) await notify({ school: c.school.id, roles: ['student'], users: [pupil.user_id], title: 'Your hostel bunk', body: `${hostel.name}, room ${room.name}, bunk ${bed}`, go: 'shmsg' })
   back(slug, here, error ? (error.code === '23505' ? 'Someone else has just been given that bunk. Choose another.' : notYours) : undefined, `${c.name(pupil)}: room ${room.name}, bunk ${bed}.`)
 }
 
@@ -183,6 +187,14 @@ export async function applyExeat(fd: FormData) {
   const hostel = hostelFor(me, new Map((bunk ?? []).map((b) => [b.student_id, b])), hostels ?? [])
   if (!hostel) back(slug, 'sexeat', 'Your school has not set up your hostel yet. Ask the school admin.')
   const { error } = await supabase.from('exeats').insert({ school_id: school.id, student_id: me.id, hostel_id: hostel, leave_at: out.toISOString(), back_at: home.toISOString(), destination: t(fd, 'destination').slice(0, 120), reason: t(fd, 'reason').slice(0, 300), contact: t(fd, 'contact').slice(0, 30) || null })
+  if (!error) {
+    // The hostel's own staff are told. Their sign-ins are looked up by the server, because a student cannot read the staff list.
+    try {
+      const admin = createAdminClient()
+      const { data: links } = await admin.from('hostel_staff').select('staff ( user_id )').eq('hostel_id', hostel)
+      await notify({ school: school.id, roles: ['house_staff'], users: (links ?? []).map((l) => (l.staff as unknown as { user_id: string | null } | null)?.user_id), title: 'New exeat request', body: t(fd, 'reason').slice(0, 100), go: 'hexeat' })
+    } catch { /* the request itself is saved */ }
+  }
   back(slug, 'sexeat', error ? 'The request could not be sent. Please try again.' : undefined, 'Sent. Waiting for approval.')
 }
 
@@ -195,7 +207,11 @@ export async function decideExeat(fd: FormData) {
   const note = t(fd, 'note').slice(0, 200)
   if (step === 'reject' && !note) back(slug, here, 'Write the reason. The student will see it.')
   const change = step === 'approve' || step === 'reject' ? { status: NEXT[step], decided_by: c.actor, note: step === 'reject' ? note : null } : { status: NEXT[step] }
-  const { data, error } = await c.supabase.from('exeats').update(change).eq('school_id', c.school.id).eq('hostel_id', hostel.id).eq('id', t(fd, 'id')).eq('status', FROM[step]).select('id')
+  const { data, error } = await c.supabase.from('exeats').update(change).eq('school_id', c.school.id).eq('hostel_id', hostel.id).eq('id', t(fd, 'id')).eq('status', FROM[step]).select('id, student_id, destination')
+  if (!error && data?.length && (step === 'approve' || step === 'reject')) {
+    const { data: who } = await c.supabase.from('students').select('user_id').eq('school_id', c.school.id).eq('id', data[0].student_id).maybeSingle()
+    await notify({ school: c.school.id, roles: ['student'], users: [who?.user_id], title: step === 'approve' ? 'Exeat approved' : 'Exeat not approved', body: step === 'approve' ? data[0].destination : note, go: 'sexeat' })
+  }
   back(slug, here, error || !data?.length ? 'That pass has already been dealt with, or it is not in this hostel.' : undefined, step === 'approve' ? 'Approved.' : undefined)
 }
 
@@ -223,6 +239,7 @@ export async function sendHostelMessage(fd: FormData) {
   const body = t(fd, 'body').slice(0, 4000)
   if (!subject || !body) back(slug, here, 'Add a subject and a message.')
   const { error } = await c.supabase.from('hostel_messages').insert({ school_id: c.school.id, hostel_id: hostel.id, kind: MESSAGE_KINDS.includes(t(fd, 'kind')) ? t(fd, 'kind') : 'General', subject, body, sent_by: c.actor })
+  if (!error) await notify({ school: c.school.id, roles: ['student'], users: c.boarders.map((b) => b.user_id), title: `${MESSAGE_KINDS.includes(t(fd, 'kind')) ? t(fd, 'kind') : 'General'}: ${subject}`, body: `From ${hostel.name}`, go: 'shmsg' })
   back(slug, here, error ? notYours : undefined, `Sent. Boarders and parents in ${hostel.name} will see it under Hostel messages.`)
 }
 

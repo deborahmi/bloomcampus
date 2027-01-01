@@ -1,5 +1,6 @@
 'use server'
 
+import { notify } from '@/lib/notify'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -47,7 +48,11 @@ export async function verifyTest(fd: FormData) {
   const slug = t(fd, 'slug')
   const { supabase, school, canManage } = await getSchool(slug)
   if (!canManage) back(slug, 'cbt', 'Only the admin, principal, vice principal or head teacher can verify a test.')
-  const { data, error } = await supabase.from('cbt_tests').update({ status: 'verified' }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
+  const { data, error } = await supabase.from('cbt_tests').update({ status: 'verified' }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id, title, class_subject_id')
+  if (!error && data?.length) {
+    const { data: link } = await supabase.from('class_subjects').select('classroom_id').eq('school_id', school.id).eq('id', data[0].class_subject_id).maybeSingle()
+    if (link) await notify({ school: school.id, roles: ['student'], classroom: link.classroom_id, title: 'New online test', body: data[0].title, go: 'stest' })
+  }
   back(slug, 'cbt', error || !data?.length ? 'The test could not be verified.' : undefined, 'Test verified. Students in that class can now take it.')
 }
 

@@ -23,3 +23,15 @@ export function fullAddress(profile: unknown): string {
   return parts.join(', ')
 }
 export const NIGERIAN_STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara']
+
+// A school's own colours, two to four of them, in the order the school gave them.
+export function schoolColours(profile: unknown): string[] {
+  const p = (profile ?? {}) as Record<string, unknown>
+  const ok = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+  return [ok(p.c1) ? p.c1 : '#7a1f3d', ok(p.c2) ? p.c2 : '#f0b429', ...[p.c3, p.c4].filter(ok)]
+}
+// Equal stripes of every colour, like a school tie or flag.
+export function stripes(colours: string[], angle = '90deg'): string {
+  const w = 100 / colours.length
+  return `linear-gradient(${angle}, ${colours.map((c, i) => `${c} ${i * w}%, ${c} ${(i + 1) * w}%`).join(', ')})`
+}

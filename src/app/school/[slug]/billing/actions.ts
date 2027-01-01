@@ -1,5 +1,7 @@
 'use server'
 
+import { naira } from '@/lib/plans'
+import { notify } from '@/lib/notify'
 import { randomUUID } from 'node:crypto'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -35,7 +37,7 @@ async function order(fd: FormData) {
 }
 
 export async function payByTransfer(fd: FormData) {
-  const { slug, admin, row } = await order(fd)
+  const { slug, ctx, admin, row } = await order(fd)
   const depositor = t(fd, 'depositor')
   const teller = t(fd, 'teller')
   if (!depositor || !teller) back(slug, 'Enter the depositor’s name and the teller number or reference.')
@@ -43,6 +45,7 @@ export async function payByTransfer(fd: FormData) {
     ...row, method: 'transfer', status: 'pending', reference: `${slug}:${teller}`, depositor, depositor_bank: t(fd, 'bank') || null, paid_on: t(fd, 'paid_on') || null,
   })
   if (error) back(slug, error.code === '23505' ? 'That teller number or reference has already been sent in.' : 'The payment could not be recorded. Please try again.')
+  await notify({ roles: ['owner'], title: `Review payment from ${ctx.school.name}`, body: `A bank transfer of ${naira(row.amount)} for ${row.students} students is waiting to be confirmed.`, go: 'spay' })
   back(slug, undefined, 'Thank you. Bloom Campus will check the transfer and confirm it here.')
 }
 
@@ -77,5 +80,6 @@ export async function switchPlan(fd: FormData) {
     back(slug, 'The plan cannot be changed yet: the server is missing its secret key.')
   }
   const { error } = await admin.from('schools').update({ plan }).eq('id', school.id)
+  if (!error) await notify({ roles: ['owner'], title: 'School changed plan', body: `${school.name} moved to the ${plan} plan.`, go: 'schools' })
   back(slug, error ? 'The plan could not be changed. Please try again.' : undefined, error ? undefined : 'Your plan has been changed.')
 }

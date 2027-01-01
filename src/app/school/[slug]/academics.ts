@@ -1,5 +1,6 @@
 'use server'
 
+import { MGMT, notify } from '@/lib/notify'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { DEFAULT_BANDS, pickScheme, type Scheme, caParts } from '@/lib/grading'
@@ -93,6 +94,7 @@ export async function saveScores(fd: FormData) {
 export async function submitScores(fd: FormData) {
   const { slug, page, supabase, school, term, cs, userId } = await scoreContext(fd)
   const { error } = await supabase.from('score_locks').insert({ term_id: term.id, class_subject_id: cs.id, school_id: school.id, submitted_by: userId })
+  if (!error) await notify({ school: school.id, roles: MGMT, title: 'Scores submitted', body: 'A teacher has submitted scores for a subject.', go: 'scores' })
   back(slug, page, error && error.code !== '23505' ? denied : undefined, 'Scores submitted. They can no longer be changed unless the school reopens them.')
 }
 
@@ -129,6 +131,7 @@ export async function setResultsReleased(fd: FormData) {
   const { supabase, school } = await getSchool(slug)
   const release = t(fd, 'release') === 'yes'
   const { error, data } = await supabase.from('terms').update({ results_released: release }).eq('school_id', school.id).eq('id', t(fd, 'term_id')).select('id')
+  if (release && !error && data?.length) await notify({ school: school.id, roles: ['student'], title: 'Results are out', body: 'Report cards are ready to view.', go: 'srep' })
   back(slug, `report?term=${t(fd, 'term_id')}`, error || !data?.length ? 'Only the school’s management can publish or withdraw results.' : undefined, release ? 'Results published. Scores are now read-only.' : 'Results withdrawn. Scores can be corrected.')
 }
 
