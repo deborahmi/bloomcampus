@@ -28,7 +28,7 @@ export async function saveBill(fd: FormData) {
   if (!name || !(amount >= 0) || t(fd, 'amount') === '') back(slug, page, 'Enter the bill’s name and amount.')
   if (boarders !== '' && !(Number(boarders) >= 0)) back(slug, page, 'The boarders’ amount must be a number.')
   const row = {
-    school_id: school.id, term_id: term, name, amount, amount_boarding: boarders === '' ? null : Number(boarders), compulsory: t(fd, 'compulsory') !== 'no',
+    school_id: school.id, term_id: term, name, amount, amount_boarding: boarders === '' ? null : Number(boarders), compulsory: t(fd, 'compulsory') !== 'no', is_hostel: school.boarding_mode !== 'day' && fd.get('is_hostel') === 'on',
     classroom_id: t(fd, 'classroom_id') || null, applies_to: both && ['day', 'boarding'].includes(t(fd, 'applies_to')) ? t(fd, 'applies_to') : 'all', due_on: t(fd, 'due_on') || null, account_id: t(fd, 'account_id') || null,
   }
   const id = t(fd, 'id')

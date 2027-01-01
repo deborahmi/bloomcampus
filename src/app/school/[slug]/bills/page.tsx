@@ -11,7 +11,7 @@ import { Notice } from '../notice'
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; ok?: string; term?: string }> }
 const FOR: Record<string, string> = { all: '', day: ' · day students only', boarding: ' · boarders only' }
 
-function BillForm({ slug, termId, rooms, boarding, accounts, bill }: { slug: string; termId: string; rooms: { id: string; name: string }[]; boarding: boolean; accounts: Account[]; bill?: Bill }) {
+function BillForm({ slug, termId, rooms, boarding, hostels, accounts, bill }: { hostels: boolean; slug: string; termId: string; rooms: { id: string; name: string }[]; boarding: boolean; accounts: Account[]; bill?: Bill }) {
   return (
     <form action={saveBill}>
       <input type="hidden" name="slug" value={slug} />
@@ -19,6 +19,7 @@ function BillForm({ slug, termId, rooms, boarding, accounts, bill }: { slug: str
       {bill ? <input type="hidden" name="id" value={bill.id} /> : null}
       <label>Bill</label>
       <input name="name" type="text" placeholder="Tuition" defaultValue={bill?.name ?? ''} aria-label="Bill name" required />
+      {hostels ? <label className="chk" style={{ display: 'block', margin: '10px 0 0', color: 'var(--tx)' }}><input type="checkbox" name="is_hostel" defaultChecked={!!bill?.is_hostel} /> This is hostel rent (boarding uses it to clear a student for a bunk)</label> : null}
       <div className="row">
         <div>
           <label>Type</label>
@@ -75,7 +76,7 @@ export default async function Bills({ params, searchParams }: Props) {
   if (!term) return (<><h2>Bills &amp; Fees</h2><div className="card">Add a term first, under Academics, then Academic Terms.</div></>)
   const { data: banks } = await supabase.from('school_bank_accounts').select(ACCOUNT_COLUMNS).eq('school_id', school.id).order('is_main', { ascending: false }).order('label')
   const accounts = (banks ?? []) as Account[]
-  const { data } = await supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, due_on, account_id, student_id').eq('school_id', school.id).eq('term_id', term.id).order('compulsory', { ascending: false }).order('name')
+  const { data } = await supabase.from('bills').select('id, term_id, name, classroom_id, applies_to, amount, amount_boarding, compulsory, is_hostel, due_on, account_id, student_id').eq('school_id', school.id).eq('term_id', term.id).order('compulsory', { ascending: false }).order('name')
   const bills = (data ?? []) as Bill[]
   const boarding = school.boarding_mode === 'both'
   const room = new Map(rooms.map((r) => [r.id, r.name]))
@@ -92,7 +93,7 @@ export default async function Bills({ params, searchParams }: Props) {
         {canFinance ? (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
             <Modal label="+ New bill" title="New bill">
-              <BillForm slug={slug} termId={term.id} rooms={rooms} boarding={boarding} accounts={accounts} />
+              <BillForm hostels={school.boarding_mode !== 'day'} slug={slug} termId={term.id} rooms={rooms} boarding={boarding} accounts={accounts} />
             </Modal>
             <form action={copyBills}>
               <input type="hidden" name="slug" value={slug} />
@@ -112,7 +113,7 @@ export default async function Bills({ params, searchParams }: Props) {
               {bills.map((b) => (
                 <tr key={b.id}>
                   <td>{b.name}</td>
-                  <td>{b.compulsory ? 'Compulsory' : 'Optional'}</td>
+                  <td>{b.compulsory ? 'Compulsory' : 'Optional'}{b.is_hostel ? ' · hostel rent' : ''}</td>
                   <td>{b.student_id ? <b>One student only</b> : <>{b.classroom_id ? room.get(b.classroom_id) ?? '—' : 'All classes'}{FOR[b.applies_to] ?? ''}</>}</td>
                   <td>{naira(b.amount)}{b.amount_boarding !== null ? ` · boarders ${naira(b.amount_boarding)}` : ''}</td>
                   {accounts.length > 1 ? <td>{accountFor(b.account_id, accounts)?.label}</td> : null}
@@ -121,7 +122,7 @@ export default async function Bills({ params, searchParams }: Props) {
                     {canFinance ? (
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                         <Modal label="Edit" title="Edit bill" className="lnk">
-                          <BillForm slug={slug} termId={term.id} rooms={rooms} boarding={boarding} accounts={accounts} bill={b} />
+                          <BillForm hostels={school.boarding_mode !== 'day'} slug={slug} termId={term.id} rooms={rooms} boarding={boarding} accounts={accounts} bill={b} />
                         </Modal>
                         <form action={deleteBill}>
                           <input type="hidden" name="slug" value={slug} />

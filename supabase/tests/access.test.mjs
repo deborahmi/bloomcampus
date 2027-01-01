@@ -252,4 +252,31 @@ r = await as(adminB, tpl); check('another school cannot write a letter template 
 await db.exec(tpl)
 r = await as(teachA2, 'select * from public.doc_templates'); check('a teacher cannot read letter templates', (r.rows?.length ?? 0) === 0, r)
 r = await as(adminB, 'select * from public.doc_templates'); check('another school cannot read these templates', (r.rows?.length ?? 0) === 0, r)
+await db.exec(`update public.schools set status = 'active' where id = '${U(11)}'; update public.students set residence = 'boarding' where id = '${U(81)}';
+  insert into public.memberships (school_id, user_id, role) values ('${U(11)}','${teachA2}','house_staff') on conflict do nothing;
+  insert into public.hostels (id, school_id, name, gender) values ('${U(95)}','${U(11)}','Eagle House','Male'), ('${U(96)}','${U(11)}','Rose House','Female');
+  insert into public.hostel_staff (hostel_id, staff_id, school_id) values ('${U(95)}','${U(32)}','${U(11)}');
+  insert into public.hostel_rooms (id, school_id, hostel_id, name, beds) values ('${U(97)}','${U(11)}','${U(95)}','E1',4);`)
+const hostel = `insert into public.hostels (school_id, name) values ('${U(11)}','New House')`
+r = await as(adminA, hostel); check('management can add a hostel', !r.err, r)
+r = await as(teachA2, hostel); check('house staff cannot add a hostel', !!r.err, r)
+r = await as(adminB, hostel); check('another school cannot add a hostel here', !!r.err, r)
+const bunk = (h, room) => `insert into public.hostel_allocations (student_id, school_id, hostel_id, room_id, bed) values ('${U(81)}','${U(11)}','${h}','${room}',1)`
+r = await as(teachA2, bunk(U(95), U(97))); check('house staff can give out a bunk in their own hostel', !r.err, r)
+r = await as(acctA, bunk(U(95), U(97))); check('other staff cannot give out bunks', !!r.err, r)
+const roll = (h) => `insert into public.hostel_roll (hostel_id, day, session, student_id, school_id, status) values ('${h}','2027-01-02','Night','${U(81)}','${U(11)}','Present')`
+r = await as(teachA2, roll(U(95))); check('house staff can take roll call in their own hostel', !r.err, r)
+r = await as(teachA2, roll(U(96))); check('house staff cannot take roll call in another hostel', !!r.err, r)
+const exeat = (st) => `insert into public.exeats (school_id, student_id, hostel_id, leave_at, back_at, destination, reason, status) values ('${U(11)}','${U(81)}','${U(95)}','2027-01-03 10:00+01','2027-01-04 18:00+01','Home','Family event','${st}') returning pass_no`
+r = await as(studA, exeat('Pending')); check('a student can ask for an exeat, numbered 1', r.rows?.[0]?.pass_no === 1, r)
+r = await as(studA, exeat('Approved')); check('a student cannot approve their own exeat', !!r.err, r)
+await db.exec(exeat('Pending'))
+r = await as(studA, `update public.exeats set status = 'Approved'`); check('a student cannot change an exeat', !!r.err || r.n === 0, r)
+r = await as(teachA2, `update public.exeats set status = 'Approved'`); check('the hostel\'s staff can approve an exeat', r.n === 1, r)
+r = await as(acctA, 'select * from public.exeats'); check('other staff cannot read exeats', (r.rows?.length ?? 0) === 0, r)
+await db.exec(`insert into public.hostel_incidents (school_id, hostel_id, kind, student_ids, details, status) values ('${U(11)}','${U(95)}','Sick bay','{${U(81)}}','Fever','In sick bay')`)
+r = await as(teachA2, 'select * from public.hostel_incidents'); check('the hostel\'s staff see its sick bay records', r.rows?.length === 1, r)
+r = await as(acctA, 'select * from public.hostel_incidents'); check('other staff cannot read sick bay records', (r.rows?.length ?? 0) === 0, r)
+r = await as(studA, 'select * from public.hostel_incidents'); check('a student cannot read sick bay records', (r.rows?.length ?? 0) === 0, r)
+r = await as(adminB, 'select * from public.hostels'); check('another school cannot see these hostels', (r.rows?.length ?? 0) === 0, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)

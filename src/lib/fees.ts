@@ -1,5 +1,5 @@
 // Fee arithmetic, kept free of any database code so it can be tested on its own.
-export type Bill = { id: string; term_id: string; name: string; classroom_id: string | null; applies_to: string; amount: number; amount_boarding: number | null; compulsory: boolean; due_on: string | null; account_id?: string | null; student_id?: string | null }
+export type Bill = { id: string; term_id: string; name: string; classroom_id: string | null; applies_to: string; amount: number; amount_boarding: number | null; compulsory: boolean; is_hostel?: boolean; due_on: string | null; account_id?: string | null; student_id?: string | null }
 export type Pupil = { id: string; classroom_id: string; residence: string }
 export type FeeLine = { bill: Bill; due: number; paid: number; left: number }
 
