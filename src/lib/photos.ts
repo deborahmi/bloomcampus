@@ -1,0 +1,36 @@
+import 'server-only'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+const BUCKET = 'photos'
+export const PHOTO_LIMIT = 2 * 1024 * 1024
+
+// Works out what kind of picture a file really is from its first bytes, whatever its name says.
+export function pictureKind(bytes: Uint8Array): 'jpeg' | 'png' | 'webp' | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg'
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'png'
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'webp'
+  return null
+}
+
+// Stores a passport photo in the private bucket and returns where it was put.
+// `folder` is "<school id>/staff" or "<school id>/students"; `id` is the person's own record.
+export async function savePhoto(file: File, folder: string, id: string): Promise<{ path?: string; error?: string }> {
+  if (file.size > PHOTO_LIMIT) return { error: 'The photo is larger than 2 MB. Choose a smaller picture.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const kind = pictureKind(bytes)
+  if (!kind) return { error: 'The photo must be a JPG, PNG or WebP picture.' }
+  const path = `${folder}/${id}.${kind === 'jpeg' ? 'jpg' : kind}`
+  const { error } = await createAdminClient().storage.from(BUCKET).upload(path, bytes, { upsert: true, contentType: `image/${kind}`, cacheControl: '300' })
+  return error ? { error: 'The photo could not be saved. Please try again.' } : { path }
+}
+
+// A link that shows the photo for the next hour. The bucket is private, so there is no permanent address.
+export async function photoUrl(path: string | null | undefined): Promise<string | null> {
+  if (!path) return null
+  try {
+    const { data } = await createAdminClient().storage.from(BUCKET).createSignedUrl(path, 3600)
+    return data?.signedUrl ?? null
+  } catch {
+    return null
+  }
+}
