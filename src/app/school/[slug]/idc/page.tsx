@@ -66,10 +66,7 @@ export default async function MakeIdCards({ params, searchParams }: Props) {
                   </div>
                   <div><label htmlFor="ic-t">Words under the details</label><input id="ic-t" name="title" type="text" maxLength={40} defaultValue={d.title} /></div>
                 </div>
-                <div className="row">
-                  <div><label htmlFor="ic-1">First colour of the top band</label><input id="ic-1" name="c1" type="color" defaultValue={d.c1} style={{ height: 42, padding: 4 }} /></div>
-                  <div><label htmlFor="ic-2">Second colour of the top band</label><input id="ic-2" name="c2" type="color" defaultValue={d.c2} style={{ height: 42, padding: 4 }} /></div>
-                </div>
+                <p className="hint" style={{ margin: '10px 0 0' }}>The card uses your school colours. To change them, open School Profile.</p>
                 <fieldset style={{ border: 0, padding: 0, margin: '10px 0 0' }}>
                   <legend style={{ fontWeight: 600 }}>What to show</legend>
                   <label className="chk"><input type="checkbox" name="logo" defaultChecked={d.logo} /> School logo {logoUrl(p) ? null : <span className="hint">(add one on the School Profile first)</span>}</label>

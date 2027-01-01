@@ -5,7 +5,7 @@ export function logoUrl(profile: unknown): string | null {
   return typeof path === 'string' && /^[0-9a-f-]{36}\/logo-\d+\.(jpg|png|webp)$/.test(path) && base ? `${base}/storage/v1/object/public/logos/${path}` : null
 }
 
-// How a school has set up its ID cards. Anything not chosen yet falls back to these.
+// How a school has set up its ID cards. The colours are always the school's own, from School Profile. Anything not chosen yet falls back to these.
 export type CardDesign = { orientation: 'landscape' | 'portrait'; title: string; c1: string; c2: string; logo: boolean; gender: boolean; parent: boolean; address: boolean; signer: string; note: string }
 export function cardDesign(profile: unknown): CardDesign {
   const p = (profile ?? {}) as Record<string, unknown>
@@ -16,7 +16,7 @@ export function cardDesign(profile: unknown): CardDesign {
   return {
     orientation: d.orientation === 'portrait' ? 'portrait' : 'landscape',
     title: text(d.title, 'STUDENT IDENTITY CARD'),
-    c1: colour(d.c1, colour(p.c1, '#7a1f3d')), c2: colour(d.c2, colour(p.c2, '#f0b429')),
+    c1: colour(p.c1, '#7a1f3d'), c2: colour(p.c2, '#f0b429'),
     logo: on(d.logo), gender: on(d.gender), parent: on(d.parent), address: on(d.address),
     signer: text(d.signer, 'Principal / Head teacher'),
     note: text(d.note, 'This card is the property of the school. If found, please return it to the address above.'),
@@ -33,12 +33,12 @@ export function galleryOf(profile: unknown): { path: string; url: string }[] {
   return list.filter((p): p is string => typeof p === 'string' && GALLERY_PATH.test(p)).slice(0, GALLERY_LIMIT).map((path) => ({ path, url: `${base}/storage/v1/object/public/logos/${path}` }))
 }
 
-// How a school has set up its receipts. Anything not chosen yet falls back to these.
+// How a school has set up its receipts. The colour is always the school's own, from School Profile. Anything not chosen yet falls back to these.
 export type ReceiptDesign = { accent: string; style: 'modern' | 'classic'; title: string; address: string; footer: string; signer: string; logo: boolean; stamp: boolean }
 export function receiptDesign(profile: unknown): ReceiptDesign {
   const p = (profile ?? {}) as Record<string, unknown>
   const d = (p.receipt ?? {}) as Record<string, unknown>
   const text = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
   const colour = (v: unknown, fallback: string) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback)
-  return { accent: colour(d.accent, colour(p.c1, '#0a78c2')), style: d.style === 'classic' ? 'classic' : 'modern', title: text(d.title), address: text(d.address), footer: text(d.footer, 'Thank you for your payment.'), signer: text(d.signer), logo: d.logo !== false, stamp: d.stamp !== false }
+  return { accent: colour(p.c1, '#7a1f3d'), style: d.style === 'classic' ? 'classic' : 'modern', title: text(d.title), address: text(d.address), footer: text(d.footer, 'Thank you for your payment.'), signer: text(d.signer), logo: d.logo !== false, stamp: d.stamp !== false }
 }

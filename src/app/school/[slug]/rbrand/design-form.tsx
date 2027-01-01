@@ -14,8 +14,8 @@ export function DesignForm({ slug, start, sample, canEdit, hasLogo }: { slug: st
       <form action={saveReceiptDesign} className="card">
         <input type="hidden" name="slug" value={slug} />
         <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: 0 }}>
+          <p className="hint" style={{ margin: '0 0 6px' }}>Receipts use your school’s main colour. To change it, open School Profile.</p>
           <div className="row">
-            <div><label htmlFor="rd-a">Accent colour</label><input id="rd-a" name="accent" type="color" value={d.accent} onChange={(e) => set('accent', e.target.value)} style={{ height: 42, padding: 4 }} /></div>
             <div>
               <label htmlFor="rd-s">Style</label>
               <select id="rd-s" name="style" value={d.style} onChange={(e) => set('style', e.target.value === 'classic' ? 'classic' : 'modern')}>

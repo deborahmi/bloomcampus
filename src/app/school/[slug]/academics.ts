@@ -143,12 +143,14 @@ export async function saveTimes(fd: FormData) {
     school_id: school.id, first_period: time('first_period'), closes: time('closes'), friday_closes: time('friday_closes'),
     period_minutes: num('period_minutes'), friday_minutes: num('friday_minutes'), long_break_after: num('long_break_after'), long_break_minutes: num('long_break_minutes'),
     short_break_after: num('short_break_after'), short_break_minutes: num('short_break_minutes'),
+    assembly_minutes: num('assembly_minutes'), friday_break_after: num('friday_break_after'),
     activities: [...new Set(t(fd, 'activities').split(/[,\n]+/).map((a) => a.trim().slice(0, 40)).filter(Boolean))].slice(0, 30),
   }
   if (!row.first_period || !row.closes || !row.friday_closes) back(slug, page, 'Enter the start and closing times.')
   if (row.closes <= row.first_period || row.friday_closes <= row.first_period) back(slug, page, 'Closing time must be after the first period starts.')
   if (!(row.period_minutes >= 10 && row.period_minutes <= 180 && row.friday_minutes >= 10 && row.friday_minutes <= 180)) back(slug, page, 'A period must be from 10 to 180 minutes long.')
   if ([row.long_break_after, row.short_break_after].some((n) => !(n >= 0 && n <= 20)) || [row.long_break_minutes, row.short_break_minutes].some((n) => !(n >= 0 && n <= 180))) back(slug, page, 'Check the break settings: the period number is 0 to 20, and the length 0 to 180 minutes.')
+  if (!(row.assembly_minutes >= 0 && row.assembly_minutes <= 120) || !(row.friday_break_after >= 0 && row.friday_break_after <= 20)) back(slug, page, 'Check the assembly minutes and the Friday break.')
   const { error, data } = await supabase.from('timetable_settings').upsert(row).select('school_id')
   back(slug, page, error || !data?.length ? denied : undefined, 'Period times saved. Every class’s times have been worked out again.')
 }

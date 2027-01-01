@@ -1,45 +1,51 @@
-import { DAYS, periodsFor, type TimetableSettings } from '@/lib/timetable'
+import { Fragment } from 'react'
+import { DAYS, assemblyOf, blocksOf, type TimetableSettings } from '@/lib/timetable'
 
-// The weekly grid: one row per period, one column per weekday, with the breaks shown where they fall.
+const shade = { background: 'var(--bg)' }
+
+// The weekly grid, laid out the way schools draw it: one row per day, one column per period,
+// with assembly and the breaks as tall columns running down the days. Friday gets its own row of times.
 export function TimetableGrid({ settings, cell }: { settings: TimetableSettings; cell: (weekday: number, period: number) => React.ReactNode }) {
-  const days = [1, 2, 3, 4, 5].map((d) => periodsFor(settings, d))
-  const rows = Math.max(0, ...days.map((d) => d.length))
-  if (!rows) return <p className="hint">No periods fit between the first period and closing time. Check the period times.</p>
+  const blocks = blocksOf(settings).filter((b) => b.periods.length)
+  const assembly = assemblyOf(settings)
+  if (!blocks.length) return <p className="hint">No periods fit between the first period and closing time. Check the period times.</p>
   return (
     <div className="tw ttg">
-      <table>
-        <thead>
-          <tr>
-            <th>Period</th>
-            {DAYS.map((name, i) => (
-              <th key={name}>{name}<br /><span className="hint">{i === 4 ? settings.friday_minutes : settings.period_minutes} min · to {(i === 4 ? settings.friday_closes : settings.closes).slice(0, 5)}</span></th>
+      {blocks.map((b, bi) => (
+        <table key={b.days[0]} style={{ minWidth: 150 + b.periods.length * 92 }}>
+          <colgroup>
+            <col className="ttd" />
+            {assembly ? <col className="ttn" /> : null}
+            {b.periods.map((p) => <Fragment key={p.n}><col />{p.breakAfter ? <col className="ttn" /> : null}</Fragment>)}
+          </colgroup>
+          <thead>
+            <tr>
+              <th>{bi === 0 ? 'Days / Time' : 'Time'}</th>
+              {assembly ? <th className="hint">{assembly.start}<br />{assembly.end}</th> : null}
+              {b.periods.map((p) => (
+                <Fragment key={p.n}>
+                  <th>Period {p.n}<br /><span className="hint">{p.start}–{p.end}</span></th>
+                  {p.breakAfter ? <th className="hint">{p.breakAfter.start}<br />{p.breakAfter.end}</th> : null}
+                </Fragment>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.days.map((d, row) => (
+              <tr key={d}>
+                <th>{DAYS[d - 1]}</th>
+                {assembly && row === 0 ? <td rowSpan={b.days.length} className="ttv" style={shade}><span>Assembly</span></td> : null}
+                {b.periods.map((p) => (
+                  <Fragment key={p.n}>
+                    <td className="ttc">{cell(d, p.n)}</td>
+                    {p.breakAfter && row === 0 ? <td rowSpan={b.days.length} className="ttv" style={shade}><span>{b.days.length > 1 ? (p.breakAfter.label === 'Long break' ? 'Break time' : 'Short break') : 'Break'}</span></td> : null}
+                  </Fragment>
+                ))}
+              </tr>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }, (_, r) => r + 1).flatMap((n) => {
-            const anyBreak = days.some((d) => d[n - 1]?.breakAfter)
-            return [
-              <tr key={n}>
-                <th>Period {n}</th>
-                {days.map((d, i) => {
-                  const p = d[n - 1]
-                  return <td key={i} className="ttc">{p ? <><span className="hint">{p.start}–{p.end}</span><br />{cell(i + 1, n)}</> : <span className="hint">—</span>}</td>
-                })}
-              </tr>,
-              anyBreak ? (
-                <tr key={`b${n}`}>
-                  <th className="hint">Break</th>
-                  {days.map((d, i) => {
-                    const b = d[n - 1]?.breakAfter
-                    return <td key={i} className="hint" style={{ background: 'var(--bg)' }}>{b ? `${b.label} ${b.start}–${b.end}` : ''}</td>
-                  })}
-                </tr>
-              ) : null,
-            ]
-          })}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      ))}
     </div>
   )
 }

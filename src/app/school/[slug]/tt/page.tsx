@@ -63,7 +63,11 @@ export default async function SchoolTimetable({ params, searchParams }: Props) {
             <div><label htmlFor="t3">Period length, Friday (minutes)</label><input id="t3" name="friday_minutes" type="number" min={10} max={180} defaultValue={settings.friday_minutes} required /></div>
           </div>
           <div className="row">
-            <div><label htmlFor="t4">Long break comes after period (0 for none)</label><input id="t4" name="long_break_after" type="number" min={0} max={20} defaultValue={settings.long_break_after} /></div>
+            <div><label htmlFor="t0">Assembly before the first period (minutes, 0 for none)</label><input id="t0" name="assembly_minutes" type="number" min={0} max={120} defaultValue={settings.assembly_minutes ?? 0} /></div>
+            <div><label htmlFor="t4f">Friday break comes after period (0 for none)</label><input id="t4f" name="friday_break_after" type="number" min={0} max={20} defaultValue={settings.friday_break_after ?? settings.long_break_after} /></div>
+          </div>
+          <div className="row">
+            <div><label htmlFor="t4">Long break comes after period, Monday to Thursday (0 for none)</label><input id="t4" name="long_break_after" type="number" min={0} max={20} defaultValue={settings.long_break_after} /></div>
             <div><label htmlFor="t5">Long break length (minutes)</label><input id="t5" name="long_break_minutes" type="number" min={0} max={180} defaultValue={settings.long_break_minutes} /></div>
             <div><label htmlFor="t6">Short break comes after period (0 for none)</label><input id="t6" name="short_break_after" type="number" min={0} max={20} defaultValue={settings.short_break_after} /></div>
             <div><label htmlFor="t7">Short break length (minutes)</label><input id="t7" name="short_break_minutes" type="number" min={0} max={180} defaultValue={settings.short_break_minutes} /></div>

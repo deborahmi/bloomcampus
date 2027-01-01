@@ -48,10 +48,9 @@ export async function removeLogo(fd: FormData) {
 export async function saveIdCard(fd: FormData) {
   const slug = t(fd, 'slug')
   const page = `idc?${new URLSearchParams({ ...(t(fd, 'class') ? { class: t(fd, 'class') } : {}), ...(t(fd, 'student') ? { student: t(fd, 'student') } : {}) })}`
-  const colour = (k: string) => (/^#[0-9a-f]{6}$/i.test(t(fd, k)) ? t(fd, k) : undefined)
   const idcard = {
     orientation: t(fd, 'orientation') === 'portrait' ? 'portrait' : 'landscape',
-    title: t(fd, 'title').slice(0, 40), c1: colour('c1'), c2: colour('c2'),
+    title: t(fd, 'title').slice(0, 40),
     logo: fd.get('logo') === 'on', gender: fd.get('gender') === 'on', parent: fd.get('parent') === 'on', address: fd.get('address') === 'on',
     signer: t(fd, 'signer').slice(0, 40), note: t(fd, 'note').slice(0, 160),
   }
@@ -152,7 +151,7 @@ export async function removeGalleryPicture(fd: FormData) {
 export async function saveReceiptDesign(fd: FormData) {
   const slug = t(fd, 'slug')
   const receipt = {
-    accent: /^#[0-9a-f]{6}$/i.test(t(fd, 'accent')) ? t(fd, 'accent') : undefined, style: t(fd, 'style') === 'classic' ? 'classic' : 'modern',
+    style: t(fd, 'style') === 'classic' ? 'classic' : 'modern',
     title: t(fd, 'title').slice(0, 80), address: t(fd, 'address').slice(0, 160), footer: t(fd, 'footer').slice(0, 120), signer: t(fd, 'signer').slice(0, 60),
     logo: fd.get('logo') === 'on', stamp: fd.get('stamp') === 'on',
   }
