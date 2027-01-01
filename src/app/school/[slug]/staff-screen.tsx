@@ -9,10 +9,10 @@ import { Notice } from './notice'
 type Kind = 'teacher' | 'accountant' | 'admin'
 const SCREEN: Record<Kind, { title: string; one: string; page: string; roles: [string, string][]; job: string }> = {
   teacher: { title: 'Teachers', one: 'teacher', page: 'teach', job: 'Teacher', roles: [['teacher', 'Teacher'], ['house_staff', 'House master or mistress']] },
-  accountant: { title: 'School Accountants', one: 'accountant', page: 'acct', job: 'Accountant', roles: [['accountant', 'Accountant']] },
+  accountant: { title: 'School Accountants/Bursars', one: 'accountant/bursar', page: 'acct', job: 'Accountant/Bursar', roles: [['accountant', 'Accountant/Bursar']] },
   admin: { title: 'Admins', one: 'admin', page: 'admins', job: 'Vice principal', roles: [['principal', 'Principal (one per school)'], ['vice_principal', 'Vice principal'], ['head_teacher', 'Head teacher (nursery & primary)']] },
 }
-const ROLE_NAME: Record<string, string> = { admin: 'School admin', principal: 'Principal', vice_principal: 'Vice principal', head_teacher: 'Head teacher', accountant: 'Accountant', teacher: 'Teacher', house_staff: 'House master or mistress' }
+const ROLE_NAME: Record<string, string> = { admin: 'School admin', principal: 'Principal', vice_principal: 'Vice principal', head_teacher: 'Head teacher', accountant: 'Accountant/Bursar', teacher: 'Teacher', house_staff: 'House master or mistress' }
 const SECTION: Record<string, string> = { all: 'Whole school', nursery_primary: 'Nursery & Primary', secondary: 'Secondary' }
 
 export async function StaffScreen({ slug, kind, error }: { slug: string; kind: Kind; error?: string }) {

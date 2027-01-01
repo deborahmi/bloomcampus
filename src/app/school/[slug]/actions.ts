@@ -68,11 +68,15 @@ export async function addClass(fd: FormData) {
   const level = t(fd, 'level')
   if (!name || !school.levels.includes(level)) back(slug, 'rooms', 'Enter the class name and choose its level.')
   if (t(fd, 'second_teacher_id') && t(fd, 'second_teacher_id') === t(fd, 'class_teacher_id')) back(slug, 'rooms', 'The 2nd class teacher must be a different person from the class teacher.')
+  // Only secondary classes have a stream, and it becomes part of the name: "SSS 1" + "Science" is "SSS 1 Science".
+  // That is what lets SSS 1 Science, SSS 1 Art and SSS 1 Commercial sit side by side.
+  const stream = level === 'secondary' ? t(fd, 'stream') : ''
+  const full = stream && !name.toLowerCase().includes(stream.toLowerCase()) ? `${name} ${stream}` : name
   const { error } = await supabase.from('classrooms').insert({
-    school_id: school.id, name, level, stream: orNull(t(fd, 'stream')),
+    school_id: school.id, name: full, level, stream: orNull(stream),
     sort_order: Number(t(fd, 'sort_order')) || 0, class_teacher_id: orNull(t(fd, 'class_teacher_id')), second_teacher_id: orNull(t(fd, 'second_teacher_id')),
   })
-  back(slug, 'rooms', why(error, 'A class with that name already exists.'))
+  back(slug, 'rooms', why(error, `A class called “${full}” already exists.${stream ? '' : level === 'secondary' ? ' To add another stream of the same class, fill in the Stream box (Art, Commercial…).' : ''}`))
 }
 
 export async function updateClass(fd: FormData) {

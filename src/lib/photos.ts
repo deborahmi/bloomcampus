@@ -34,3 +34,15 @@ export async function photoUrl(path: string | null | undefined): Promise<string 
     return null
   }
 }
+
+// Links for many photos at once (a class list, for example), each good for the next hour.
+export async function photoUrls(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const wanted = [...new Set(paths.filter((p): p is string => !!p))]
+  const out = new Map<string, string>()
+  if (!wanted.length) return out
+  try {
+    const { data } = await createAdminClient().storage.from(BUCKET).createSignedUrls(wanted, 3600)
+    for (const item of data ?? []) if (item.path && item.signedUrl) out.set(item.path, item.signedUrl)
+  } catch { /* the list still shows, without pictures */ }
+  return out
+}

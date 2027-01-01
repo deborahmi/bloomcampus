@@ -1,3 +1,4 @@
+import { LevelStream } from '@/components/level-stream'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
@@ -28,11 +29,8 @@ export default async function Classrooms({ params, searchParams }: Props) {
               <form action={addClass}>
                 <input type="hidden" name="slug" value={slug} />
                 <label htmlFor="cn">Class</label>
-                <input id="cn" name="name" type="text" placeholder="JSS 1" required />
-                <label htmlFor="cl">Level</label>
-                <select id="cl" name="level">
-                  {school.levels.map((l) => <option key={l} value={l}>{cap(l)}</option>)}
-                </select>
+                <input id="cn" name="name" type="text" placeholder="JSS 1, SSS 1…" required />
+                <LevelStream levels={school.levels} />
                 <label htmlFor="ct">Class teacher</label>
                 <select id="ct" name="class_teacher_id">
                   <option value="">—</option>
@@ -43,8 +41,6 @@ export default async function Classrooms({ params, searchParams }: Props) {
                   <option value="">—</option>
                   {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{who.get(s.id)}</option>)}
                 </select>
-                <label htmlFor="cs">Stream (optional)</label>
-                <input id="cs" name="stream" type="text" placeholder="Science" />
                 <label htmlFor="co">Position in lists</label>
                 <input id="co" name="sort_order" type="number" defaultValue={(classes?.length ?? 0) + 1} />
                 <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>

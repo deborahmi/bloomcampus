@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { savePhoto } from '@/lib/photos'
+import { classScope } from '@/lib/class-teacher'
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
 function back(slug: string, page: string, error?: string, ok?: string): never {
@@ -67,4 +68,26 @@ export async function changeMyPassword(fd: FormData) {
   if (password !== String(fd.get('again') ?? '')) back(slug, page, 'The two passwords are not the same.')
   const { error } = await supabase.auth.updateUser({ password })
   back(slug, page, error ? 'The password could not be changed. Try a longer or less common one.' : undefined, 'Your password is changed. Use the new one next time you sign in.')
+}
+
+// A student's passport photo, added by the school: the admin, principal, vice principal or head teacher
+// for any student, and a class teacher for the students of their own class.
+export async function saveStudentPhoto(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const view = t(fd, 'view')
+  const page = `students${view ? `?class=${view}` : ''}`
+  const to = (error?: string, ok?: string): never => redirect(`/school/${slug}/${page}${page.includes('?') ? '&' : '?'}${error ? `error=${encodeURIComponent(error)}` : `ok=${encodeURIComponent(ok ?? '')}`}`)
+  const { supabase, school, canManage } = await getSchool(slug)
+  const { data: student } = await supabase.from('students').select('id, classroom_id, first_name, surname').eq('school_id', school.id).eq('id', t(fd, 'id')).maybeSingle()
+  if (!student) to('That student was not found.')
+  const scope = await classScope(slug)
+  if (!canManage && !scope.rooms.includes(student!.classroom_id)) to('Only the school’s management, or the class teacher of this student’s class, can add their passport photo.')
+  const photo = photoOf(fd)
+  if (!photo) to('Choose a picture first.')
+  let admin
+  try { admin = createAdminClient() } catch { to('Photos cannot be saved yet: the server is missing its secret key.') }
+  const saved = await savePhoto(photo!, `${school.id}/students`, student!.id)
+  if (saved.error) to(saved.error)
+  const { error } = await admin!.from('students').update({ photo_path: saved.path }).eq('school_id', school.id).eq('id', student!.id)
+  to(error ? 'The photo could not be saved.' : undefined, `Passport photo saved for ${student!.first_name} ${student!.surname}.`)
 }

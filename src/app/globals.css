@@ -70,3 +70,13 @@ html[data-mode="dark"] .bc .card.no,html[data-mode="dark"] .bc .card.ok{backgrou
   html[data-mode="dark"] .bc, html[data-mode="dark"] .lp { --bg:#f3f6f8; --sf:#ffffff; --tx:#16242c; --mu:#5b6b75; --ln:#d9e2e7; }
   html, body, html[data-mode="dark"] body, html[data-mode="dark"] .bc-page, .bc-page { background:#fff !important; }
 }
+
+/* Back-to-top arrow: follows the colour theme, stays clear of the phone's bottom edge, never prints. */
+.totop { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9; width: 46px; height: 46px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: #0a78c2; box-shadow: 0 6px 18px rgba(0,0,0,.28); }
+html[data-ct="0"] .totop { background: #6d4aff; } html[data-ct="1"] .totop { background: #0f9d58; } html[data-ct="3"] .totop { background: #e8590c; } html[data-ct="4"] .totop { background: #334155; }
+.totop:hover { filter: brightness(1.1); }
+.totop:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(0,0,0,.5); }
+@media print { .totop { display: none; } }
+
+/* Dark mode: the browser's own controls (date pickers, dropdown lists, filled-in boxes) go dark too. */
+html[data-mode="dark"] { color-scheme: dark; }

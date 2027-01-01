@@ -6,8 +6,8 @@ import { saveStaff } from '../../actions'
 import { Notice } from '../../notice'
 
 type Props = { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ error?: string }> }
-const ROLES: [string, string][] = [['teacher', 'Teacher'], ['house_staff', 'House master or mistress'], ['accountant', 'Accountant'], ['principal', 'Principal (one per school)'], ['vice_principal', 'Vice principal'], ['head_teacher', 'Head teacher (nursery & primary)']]
-const PAGE: Record<string, [string, string]> = { teacher: ['teach', 'Teachers'], accountant: ['acct', 'School Accountants'], admin: ['admins', 'Admins'] }
+const ROLES: [string, string][] = [['teacher', 'Teacher'], ['house_staff', 'House master or mistress'], ['accountant', 'Accountant/Bursar'], ['principal', 'Principal (one per school)'], ['vice_principal', 'Vice principal'], ['head_teacher', 'Head teacher (nursery & primary)']]
+const PAGE: Record<string, [string, string]> = { teacher: ['teach', 'Teachers'], accountant: ['acct', 'School Accountants/Bursars'], admin: ['admins', 'Admins'] }
 
 export default async function EditStaff({ params, searchParams }: Props) {
   const { slug, id } = await params
@@ -43,7 +43,7 @@ export default async function EditStaff({ params, searchParams }: Props) {
             <label htmlFor="e5">Listed under</label>
             <select id="e5" name="kind" defaultValue={s.kind}>
               <option value="teacher">Teachers</option>
-              <option value="accountant">School Accountants</option>
+              <option value="accountant">School Accountants/Bursars</option>
               <option value="admin">Admins</option>
             </select>
           </div>

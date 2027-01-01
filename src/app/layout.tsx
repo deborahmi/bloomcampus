@@ -1,3 +1,4 @@
+import { ToTop } from '@/components/to-top'
 import type { Metadata } from 'next'
 import './globals.css'
 
@@ -15,7 +16,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
       </head>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">{children}
+        <ToTop /></body>
     </html>
   )
 }

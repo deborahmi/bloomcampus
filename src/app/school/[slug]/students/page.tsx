@@ -1,3 +1,5 @@
+import { photoUrls } from '@/lib/photos'
+import { saveStudentPhoto } from '../me'
 import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
 import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
@@ -10,7 +12,7 @@ import { deleteStudent } from '../actions'
 import { Notice } from '../notice'
 import { StudentForm } from '../student-form'
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; status?: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; status?: string; ok?: string }> }
 
 function age(dob: string | null) {
   if (!dob) return '—'
@@ -23,9 +25,9 @@ function age(dob: string | null) {
 
 export default async function Students({ params, searchParams }: Props) {
   const { slug } = await params
-  const { error, class: classId, status } = await searchParams
+  const { error, ok, class: classId, status } = await searchParams
   const { supabase, school, canManage } = await getSchool(slug)
-  let query = supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, user_id').eq('school_id', school.id).order('surname').order('first_name')
+  let query = supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, user_id, photo_path').eq('school_id', school.id).order('surname').order('first_name')
   // A teacher sees only the class they are class teacher of.
   const scope = await classScope(slug)
   if (!scope.all && !scope.rooms.length) return (<><h2>Students &amp; Pupils</h2><div className="card">{NOT_CLASS_TEACHER}</div></>)
@@ -40,6 +42,7 @@ export default async function Students({ params, searchParams }: Props) {
   ])
   const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const room = new Map(rooms.map((r) => [r.id, r]))
+  const pics = await photoUrls((students ?? []).map((s) => s.photo_path))
   const boarding = school.boarding_mode === 'both'
   const lastNo = last?.[0]?.admission_no ?? ''
   const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''
@@ -47,6 +50,7 @@ export default async function Students({ params, searchParams }: Props) {
     <>
       <h2>Students &amp; Pupils</h2>
       <Notice error={error} />
+      {ok ? <p role="status" className="card ok">{ok}</p> : null}
       <div className="card">
         {canManage ? (
           <p>
@@ -71,7 +75,7 @@ export default async function Students({ params, searchParams }: Props) {
           <table id="students">
             <thead>
               <tr>
-                <th>Admission No.</th><th>Surname</th><th>First name</th><th>Other name</th><th>Gender</th><th>Date of birth</th><th>Class</th><th>Level</th><th>Stream</th><th>Status</th>
+                <th>Passport</th><th>Admission No.</th><th>Surname</th><th>First name</th><th>Other name</th><th>Gender</th><th>Date of birth</th><th>Class</th><th>Level</th><th>Stream</th><th>Status</th>
                 {boarding ? <th>Day / boarding</th> : null}
                 <th>Address</th><th>Sign-in</th><th></th>
               </tr>
@@ -81,6 +85,23 @@ export default async function Students({ params, searchParams }: Props) {
                 const r = room.get(s.classroom_id)
                 return (
                   <tr key={s.id} data-r>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived private link */}
+                        {pics.get(s.photo_path ?? '') ? <img src={pics.get(s.photo_path ?? '')} alt={`Passport photo of ${s.first_name} ${s.surname}`} width={40} height={40} loading="lazy" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8 }} /> : <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 8, border: '1px dashed var(--ln)', display: 'inline-grid', placeItems: 'center' }}>👤</span>}
+                        <Modal label={s.photo_path ? 'Change' : 'Add'} title={`Passport photo: ${s.first_name} ${s.surname}`} className="lnk">
+                          <form action={saveStudentPhoto}>
+                            <input type="hidden" name="slug" value={slug} />
+                            <input type="hidden" name="id" value={s.id} />
+                            <input type="hidden" name="view" value={classId ?? ''} />
+                            <label htmlFor={`ph-${s.id}`}>Passport photo</label>
+                            <input id={`ph-${s.id}`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+                            <p className="hint" style={{ margin: '4px 0 0' }}>JPG, PNG or WebP, up to 2 MB. On a phone you can take the picture with the camera.</p>
+                            <p style={{ margin: '12px 0 0' }}><button className="btn">Save photo</button></p>
+                          </form>
+                        </Modal>
+                      </div>
+                    </td>
                     <td>{s.admission_no}</td>
                     <td>{s.surname}</td>
                     <td>{s.first_name}</td>
@@ -110,7 +131,7 @@ export default async function Students({ params, searchParams }: Props) {
                   </tr>
                 )
               })}
-              {!students?.length ? <tr><td colSpan={boarding ? 14 : 13} className="hint">No students yet.</td></tr> : null}
+              {!students?.length ? <tr><td colSpan={boarding ? 15 : 14} className="hint">No students yet.</td></tr> : null}
             </tbody>
           </table>
         </div>

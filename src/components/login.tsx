@@ -34,7 +34,7 @@ export function LoginForm({ school: fixed }: { school?: School }) {
         <option value="student">Student / Pupil</option>
         <option value="teacher">Teacher</option>
         <option value="mgmt">Principal / Head teacher / Vice principal</option>
-        <option value="accountant">School accountant</option>
+        <option value="accountant">School accountant/bursar</option>
         <option value="admin">School admin (proprietor)</option>
       </select>
       {student ? (

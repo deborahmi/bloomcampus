@@ -9,7 +9,8 @@ html{scroll-behavior:smooth}
 .lp .card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
 .lp .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .lp label{display:block;font-size:13px;color:var(--mu);margin:8px 0 4px}
-.lp input{width:100%;border:1px solid var(--ln);border-radius:9px;padding:9px 12px;background:#fff;font:inherit}
+.lp input,.lp select,.lp textarea{width:100%;border:1px solid var(--ln);border-radius:9px;padding:9px 12px;background:var(--sf);color:var(--tx);font:inherit}
+.lp input::placeholder,.bc input::placeholder,.bc textarea::placeholder{color:var(--mu);opacity:1}
 .lp-nav{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 22px;background:var(--sf);border-bottom:1px solid var(--ln)}
 .lp-nav b{font-size:18px}
 .lp-nav nav{display:flex;gap:16px;margin-left:12px;flex:1;flex-wrap:wrap}
