@@ -46,3 +46,18 @@ export async function photoUrls(paths: (string | null | undefined)[]): Promise<M
   } catch { /* the list still shows, without pictures */ }
   return out
 }
+
+// Stores a school's logo in the public logos bucket. Each upload gets a new name, so the new logo shows
+// at once everywhere instead of an old copy the browser kept.
+export async function saveLogoFile(file: File, schoolId: string): Promise<{ path?: string; error?: string }> {
+  if (file.size > PHOTO_LIMIT) return { error: 'The logo is larger than 2 MB. Choose a smaller picture.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const kind = pictureKind(bytes)
+  if (!kind) return { error: 'The logo must be a JPG, PNG or WebP picture.' }
+  const path = `${schoolId}/logo-${Date.now()}.${kind === 'jpeg' ? 'jpg' : kind}`
+  const { error } = await createAdminClient().storage.from('logos').upload(path, bytes, { contentType: `image/${kind}`, cacheControl: '31536000' })
+  return error ? { error: 'The logo could not be saved. Please try again.' } : { path }
+}
+export async function removeLogoFile(path: string) {
+  try { await createAdminClient().storage.from('logos').remove([path]) } catch { /* an unused file left behind does no harm */ }
+}

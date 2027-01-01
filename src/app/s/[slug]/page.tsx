@@ -1,3 +1,4 @@
+import { logoUrl } from '@/lib/logo'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -43,7 +44,10 @@ async function Site({ params }: Props) {
       </div>
       <main className="site" style={style}>
         <div className="hero">
-          <div className="lg" aria-hidden="true">{school.name.charAt(0).toUpperCase()}</div>
+          {logoUrl(school.profile) ? (
+            // eslint-disable-next-line @next/next/no-img-element -- served from the school's own storage
+            <img className="lg" src={logoUrl(school.profile)!} alt={`${school.name} logo`} style={{ objectFit: 'contain', background: '#fff', padding: 4 }} />
+          ) : <div className="lg" aria-hidden="true">{school.name.charAt(0).toUpperCase()}</div>}
           <h1>{school.name}</h1>
           {v('tag') ? <p>{v('tag')}</p> : null}
           <div>

@@ -2,27 +2,50 @@ import { getSchool } from '@/lib/school'
 import { siteOrigin } from '@/lib/origin'
 import { CopyLink } from '@/components/copy-link'
 import { saveProfile } from '../actions'
+import { removeLogo, saveLogo } from '../branding'
+import { logoUrl } from '@/lib/logo'
 import { Notice } from '../notice'
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; ok?: string }> }
 
 export default async function Profile({ params, searchParams }: Props) {
   const { slug } = await params
-  const { error } = await searchParams
+  const { error, ok } = await searchParams
   const { supabase, school, canAdmin } = await getSchool(slug)
   const origin = await siteOrigin()
   const { data } = await supabase.from('schools').select('profile').eq('id', school.id).single()
   const p = (data?.profile ?? {}) as Record<string, string | boolean | undefined>
   const v = (k: string) => (typeof p[k] === 'string' ? (p[k] as string) : '')
   const boarding = school.boarding_mode !== 'day'
+  const logo = logoUrl(data?.profile)
   return (
     <>
       <h2>Edit School Profile</h2>
       <Notice error={error} />
+      {ok ? <p role="status" className="card ok">{ok}</p> : null}
       <div className="card">
         <b>Your public portfolio</b>
         <p className="hint" style={{ margin: '4px 0 8px' }}>Every school gets this page automatically. What you save here shows on it.</p>
         <div className="lk"><CopyLink url={`${origin}/s/${slug}`} /></div>
+      </div>
+      <div className="card">
+        <b>School logo</b>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served from the school's own storage */}
+          {logo ? <img src={logo} alt={`${school.name} logo`} style={{ width: 88, height: 88, objectFit: 'contain', borderRadius: 12, border: '1px solid var(--ln)', background: '#fff' }} /> : <div aria-hidden="true" style={{ width: 88, height: 88, borderRadius: 12, border: '1px dashed var(--ln)', display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 800 }}>{school.name.charAt(0).toUpperCase()}</div>}
+          {canAdmin ? (
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <form action={saveLogo}>
+                <input type="hidden" name="slug" value={slug} />
+                <label htmlFor="lg-f">{logo ? 'Change the logo' : 'Add your logo'}</label>
+                <input id="lg-f" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required />
+                <p className="hint" style={{ margin: '4px 0 8px' }}>JPG, PNG or WebP, up to 2 MB. A square picture looks best. It shows on your public page and on ID cards.</p>
+                <button className="btn">Save logo</button>
+              </form>
+              {logo ? <form action={removeLogo} style={{ marginTop: 8 }}><input type="hidden" name="slug" value={slug} /><button className="lnk">Remove the logo</button></form> : null}
+            </div>
+          ) : <p className="hint">Only the school admin can change the logo.</p>}
+        </div>
       </div>
       <form action={saveProfile}>
         <fieldset disabled={!canAdmin} style={{ border: 0, padding: 0, margin: 0 }}>
