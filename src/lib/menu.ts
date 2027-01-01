@@ -2,7 +2,7 @@ import menu from './menu.json'
 import type { NavGroup } from '@/components/side-nav'
 
 // Screens that exist so far. Everything else in the prototype's menu opens a "being built" page.
-const BUILT = new Set(['stats', 'teach', 'acct', 'admins', 'rooms', 'subj', 'terms', 'profile', 'out', 'platform', 'schools', 'students', 'parents', 'billing', 'spay', 'branches', 'grade', 'scores', 'mysub', 'report', 'bills', 'pay2', 'feestat', 'paylog', 'fees', 'frules', 'onb', 'inv', 'pay', 'srcpt', 'srep', 'tt', 'stt', 'broad', 'promo', 'notice', 'hw', 'shw', 'daily', 'qr', 'notes', 'snotes', 'pnotes', 'news', 'nl', 'exp', 'reset', 'cbt', 'stest', 'subjects', 'reg', 'sreg', 'mypf', 'myp', 'mya', 'mys', 'tcl', 'logins', 'idc', 'bak', 'adm', 'pref', 'rbrand', 'dmgr', 'tdmg', 'hdmg'])
+const BUILT = new Set(['stats', 'teach', 'acct', 'admins', 'rooms', 'subj', 'terms', 'profile', 'out', 'platform', 'schools', 'students', 'parents', 'billing', 'spay', 'branches', 'grade', 'scores', 'mysub', 'report', 'bills', 'pay2', 'feestat', 'paylog', 'fees', 'frules', 'onb', 'inv', 'pay', 'srcpt', 'srep', 'tt', 'stt', 'broad', 'promo', 'notice', 'hw', 'shw', 'daily', 'qr', 'notes', 'snotes', 'pnotes', 'news', 'nl', 'exp', 'reset', 'cbt', 'stest', 'subjects', 'reg', 'sreg', 'mypf', 'myp', 'mya', 'mys', 'tcl', 'logins', 'idc', 'bak', 'adm', 'pref', 'rbrand', 'dmgr', 'tdmg', 'hdmg', 'docs'])
 const ROLE_KEY: Record<string, string> = { admin: 'admin', principal: 'principal', vice_principal: 'vp', head_teacher: 'headm', accountant: 'accountant', teacher: 'teacher', house_staff: 'house', student: 'student' }
 const RENAME: Record<string, string> = { students: 'Students & Pupils' }
 type Raw = (string | undefined)[]

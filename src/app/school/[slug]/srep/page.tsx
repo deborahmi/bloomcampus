@@ -1,3 +1,4 @@
+import { logoUrl } from '@/lib/logo'
 import { prefsOf } from '@/lib/admissions'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
@@ -70,6 +71,10 @@ export default async function MyReportCard({ params, searchParams }: Props) {
       </div>
       {picker}
       <div className="rc">
+        {logoUrl(prof?.profile) ? (
+          // eslint-disable-next-line @next/next/no-img-element -- the school's own logo from its storage
+          <img src={logoUrl(prof?.profile)!} alt="" style={{ display: 'block', width: 64, height: 64, objectFit: 'contain', margin: '0 auto 6px' }} />
+        ) : null}
         <h3>{school.name}</h3>
         {text('tag') ? <p style={{ textAlign: 'center', margin: '2px 0' }}>{text('tag')}</p> : null}
         {text('loc') ? <p className="hint" style={{ textAlign: 'center', margin: 0 }}>{text('loc')}</p> : null}

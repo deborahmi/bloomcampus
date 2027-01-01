@@ -245,4 +245,11 @@ r = await as(acctA, 'select * from public.damage_reports'); check('the accountan
 r = await as(studA, 'select * from public.damage_reports'); check('a student cannot read damage reports', (r.rows?.length ?? 0) === 0, r)
 r = await as(teachA2, `update public.damage_reports set status = 'dismissed'`); check('a teacher cannot decide a damage report', !!r.err || r.n === 0, r)
 r = await as(acctA, `update public.damage_reports set status = 'dismissed' where item = 'Desk'`); check('the accountant can decide a damage report', !r.err && r.n === 1, r)
+const tpl = `insert into public.doc_templates (school_id, title, audience, body) values ('${U(11)}', 'Welcome', 'staff', 'Dear {{name}}')`
+r = await as(adminA, tpl); check('management can write a letter template', !r.err, r)
+r = await as(teachA2, tpl); check('a teacher cannot write a letter template', !!r.err, r)
+r = await as(adminB, tpl); check('another school cannot write a letter template here', !!r.err, r)
+await db.exec(tpl)
+r = await as(teachA2, 'select * from public.doc_templates'); check('a teacher cannot read letter templates', (r.rows?.length ?? 0) === 0, r)
+r = await as(adminB, 'select * from public.doc_templates'); check('another school cannot read these templates', (r.rows?.length ?? 0) === 0, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)
