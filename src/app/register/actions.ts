@@ -1,9 +1,13 @@
 'use server'
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@supabase/supabase-js'
 import { notify } from '@/lib/notify'
 
-export type RegisterState = { error?: string; done?: { school: string; email: string } } | null
+export type RegisterState = { error?: string; code?: { email: string; sent: boolean; note?: string }; done?: { school: string; email: string } } | null
+
+// A plain client with no sign-in kept: used only to send and check the emailed code.
+const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } })
 const PLANS = ['basic', 'standard', 'premium']
 const LEVELS = ['nursery', 'primary', 'secondary']
 const MODES = ['day', 'boarding', 'both']
@@ -49,7 +53,8 @@ export async function registerSchool(_prev: RegisterState, fd: FormData): Promis
     if (!taken) break
     slug = `${base}-${n}`
   }
-  const { data: created, error: userError } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  // The account cannot sign in until the email address is proven with the code sent to it.
+  const { data: created, error: userError } = await admin.auth.admin.createUser({ email, password, email_confirm: false })
   if (userError || !created.user) return { error: /already/i.test(userError?.message ?? '') ? 'An account with that email already exists. Sign in instead, or use another email.' : 'Your account could not be created. Please try again.' }
   const userId = created.user.id
   const { data: school, error: schoolError } = await admin.from('schools').insert({ name, slug, plan, levels, boarding_mode: mode, status: 'pending', profile: { phone, email } }).select('id').single()
@@ -65,6 +70,36 @@ export async function registerSchool(_prev: RegisterState, fd: FormData): Promis
     await admin.auth.admin.deleteUser(userId)
     return { error: 'The school could not be registered. Nothing was saved. Please try again.' }
   }
-  await notify({ roles: ['owner'], title: 'New school needs activation', body: `${name} registered (${plan} plan). ${firstName} ${surname}, ${phone}.`, go: 'schools' })
-  return { done: { school: name, email } }
+  const { error: mailError } = await mailer().auth.resend({ type: 'signup', email })
+  if (mailError) {
+    // The code could not be emailed (for example the email service is not set up yet). The registration is kept,
+    // and the owner is told the address is not proven.
+    await notify({ roles: ['owner'], title: 'New school registered: email NOT verified', body: `${name} (${plan} plan). The code email could not be sent. ${firstName} ${surname}, ${phone}, ${email}.`, go: 'schools' })
+    return { code: { email, sent: false } }
+  }
+  return { code: { email, sent: true } }
+}
+
+// The second step: the six-digit code from the email proves the address belongs to the person registering.
+export async function verifySchoolCode(_prev: RegisterState, fd: FormData): Promise<RegisterState> {
+  const email = text(fd, 'email', 120).toLowerCase()
+  const token = text(fd, 'code', 12).replace(/\D/g, '')
+  const again = (error: string): RegisterState => ({ error, code: { email, sent: true } })
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return again('Enter the email address you registered with.')
+  if (fd.get('resend') === '1') {
+    const { error } = await mailer().auth.resend({ type: 'signup', email })
+    return { code: { email, sent: true, note: error ? 'A new code could not be sent yet. Wait a minute and try again.' : 'A new code is on its way. It can take a minute to arrive.' } }
+  }
+  if (token.length !== 6) return again('Enter the 6-digit code from the email.')
+  const { data, error } = await mailer().auth.verifyOtp({ email, token, type: 'email' })
+  if (error || !data.user) return again('That code is wrong or has expired. Check it, or ask for a new one.')
+  let admin
+  try { admin = createAdminClient() } catch { return again('The code was right, but the school could not be updated. Please contact Bloom Campus.') }
+  const { data: mine } = await admin.from('memberships').select('school_id, schools ( id, name, plan, status, verified_at )').eq('user_id', data.user.id).eq('role', 'admin')
+  const waiting = (mine ?? []).map((m) => m.schools as unknown as { id: string; name: string; plan: string; status: string; verified_at: string | null } | null).filter((x): x is NonNullable<typeof x> => !!x && !x.verified_at)
+  for (const school of waiting) {
+    await admin.from('schools').update({ verified_at: new Date().toISOString() }).eq('id', school.id)
+    await notify({ roles: ['owner'], title: 'New school needs activation', body: `${school.name} registered (${school.plan} plan) and its email is verified.`, go: 'schools' })
+  }
+  return { done: { school: waiting[0]?.name ?? 'Your school', email } }
 }

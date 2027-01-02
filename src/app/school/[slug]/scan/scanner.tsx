@@ -14,6 +14,7 @@ export function Scanner({ slug }: { slug: string }) {
   const [problem, setProblem] = useState('')
   const [direction, setDirection] = useState<'in' | 'out'>('in')
   const [log, setLog] = useState<Entry[]>([])
+  const [shown, setShown] = useState<Entry | null>(null)
   const [typed, setTyped] = useState('')
   const dir = useRef(direction)
   const last = useRef({ code: '', at: 0 })
@@ -21,16 +22,19 @@ export function Scanner({ slug }: { slug: string }) {
   useEffect(() => { dir.current = direction }, [direction])
 
   const send = async (code: string) => {
-    // The same card held in front of the camera is read many times a second: it counts once every 8 seconds.
+    // The same card held in front of the camera is read many times a second: it is sent once every 15 seconds, and the server never marks anyone twice.
     const t = Date.now()
-    if (busy.current || (code === last.current.code && t - last.current.at < 8000)) return
+    if (busy.current || (code === last.current.code && t - last.current.at < 15000)) return
     last.current = { code, at: t }
     busy.current = true
     let result: ScanResult
     try { result = await recordScan(slug, code, dir.current) } catch { result = { ok: false, line: 'No connection. The scan was not saved.' } }
     busy.current = false
     try { navigator.vibrate?.(result.ok ? 60 : [60, 60, 60]) } catch { /* not every device can buzz */ }
-    setLog((l) => [{ ...result, id: t, at: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }, ...l].slice(0, 40))
+    const entry = { ...result, id: t, at: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
+    setShown(entry)
+    // A card scanned again is shown on screen, but the list keeps one line per person: the scan that counted.
+    if (!result.repeat) setLog((l) => [entry, ...l].slice(0, 40))
   }
 
   useEffect(() => {
@@ -68,7 +72,7 @@ export function Scanner({ slug }: { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera starts and stops with the switch only
   }, [on])
 
-  const newest = log[0]
+  const newest = shown
   return (
     <>
       <div className="card">
@@ -85,7 +89,7 @@ export function Scanner({ slug }: { slug: string }) {
         </div>
         <div aria-live="assertive" style={{ marginTop: 12, minHeight: 56 }}>
           {newest ? (
-            <div className={newest.ok ? 'ok' : 'no'} style={{ padding: '10px 14px', borderRadius: 12, fontSize: 17 }}>
+            <div className={newest.repeat ? 'note' : newest.ok ? 'ok' : 'no'} style={{ padding: '10px 14px', borderRadius: 12, fontSize: 17, margin: 0 }}>
               <b>{newest.name ?? (newest.ok ? 'Done' : 'Not saved')}</b><br />{newest.line}
             </div>
           ) : <p className="hint" style={{ margin: 0 }}>Hold a card’s QR code in front of the camera. Each scan is saved straight away.</p>}

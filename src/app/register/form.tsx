@@ -1,11 +1,49 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
-import { registerSchool, type RegisterState } from './actions'
+import { useActionState, useState } from 'react'
+import { registerSchool, verifySchoolCode, type RegisterState } from './actions'
 
 export function RegisterForm({ prices }: { prices: Record<string, string> }) {
   const [state, action, pending] = useActionState<RegisterState, FormData>(registerSchool, null)
+  const [enter, setEnter] = useState(false)
+  const [check, verify, checking] = useActionState<RegisterState, FormData>(verifySchoolCode, null)
+  const step = check?.code ?? state?.code
+  if (check?.done) {
+    return (
+      <div role="status">
+        <h2 style={{ marginTop: 0 }}>Email confirmed. {check.done.school} is registered.</h2>
+        <p>Bloom Campus will now approve the school. Once it is approved, sign in with <b>{check.done.email}</b> and the password you chose.</p>
+        <p style={{ margin: '14px 0 0' }}><Link className="btn" href="/">Back to the home page</Link></p>
+      </div>
+    )
+  }
+  if (step && !step.sent) {
+    return (
+      <div role="status">
+        <h2 style={{ marginTop: 0 }}>Your school is registered.</h2>
+        <p>We could not email a code to <b>{step.email}</b> right now, so Bloom Campus will contact you to confirm your details before the school opens.</p>
+        <p style={{ margin: '14px 0 0' }}><Link className="btn" href="/">Back to the home page</Link></p>
+      </div>
+    )
+  }
+  if (step || enter) {
+    return (
+      <form action={verify} data-stay>
+        <h2 style={{ marginTop: 0 }}>Enter the code we emailed you</h2>
+        <p>{step ? <>We sent a 6-digit code to <b>{step.email}</b>. It can take a minute, and may be in your spam folder.</> : 'Type the email address you registered with and the 6-digit code from our email.'}</p>
+        {step ? <input type="hidden" name="email" value={step.email} /> : (<><label htmlFor="rc-e">Email</label><input id="rc-e" name="email" type="email" maxLength={120} autoComplete="email" required /></>)}
+        <label htmlFor="rc-c">6-digit code</label>
+        <input id="rc-c" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" maxLength={8} style={{ maxWidth: 200, fontSize: 22, letterSpacing: '.3em' }} />
+        {check?.error ? <div className="no" role="alert" style={{ margin: '8px 0' }}>{check.error}</div> : null}
+        {check?.code?.note ? <div className="hint" role="status" style={{ margin: '8px 0' }}>{check.code.note}</div> : null}
+        <p style={{ margin: '12px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn" disabled={checking}>{checking ? 'Checking…' : 'Confirm my email'}</button>
+          <button className="btn g" name="resend" value="1" disabled={checking} formNoValidate>Send a new code</button>
+        </p>
+      </form>
+    )
+  }
   if (state?.done) {
     return (
       <div role="status">
@@ -54,7 +92,7 @@ export function RegisterForm({ prices }: { prices: Record<string, string> }) {
       <label className="chk"><input type="checkbox" name="agree" required /> I own or run this school, or I have been asked to register it</label>
       {state?.error ? <div className="no" role="alert" style={{ margin: '8px 0' }}>{state.error}</div> : null}
       <p style={{ margin: '12px 0 0' }}><button className="btn" disabled={pending}>{pending ? 'Registering…' : 'Register the school'}</button></p>
-      <p className="hint" style={{ margin: '10px 0 0' }}>Registering is free. You pay per student per term, after Bloom Campus approves the school. Already registered? <Link href="/login">Sign in</Link>.</p>
+      <p className="hint" style={{ margin: '10px 0 0' }}>Registering is free. You pay per student per term, after Bloom Campus approves the school. Already registered? <Link href="/login">Sign in</Link>, or <button type="button" onClick={() => setEnter(true)} style={{ background: 'none', border: 0, padding: 0, color: 'var(--b1)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>enter the code from your email</button>.</p>
     </form>
   )
 }

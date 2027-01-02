@@ -14,7 +14,7 @@ export default async function Register() {
       <div className="top"><Link href="/" aria-label="Bloom Campus home"><Brand /></Link></div>
       <section className="mp" style={{ maxWidth: 680, margin: '24px auto', padding: '0 14px' }}>
         <h2>Create your school account</h2>
-        <div className="note">Tell us about the school and yourself. Bloom Campus approves each new school before it opens, usually after a quick call to the phone number you give.</div>
+        <div className="note">Tell us about the school and yourself. We email you a 6-digit code to confirm your address, then Bloom Campus approves the school before it opens.</div>
         <div className="card">
           <RegisterForm prices={Object.fromEntries(Object.entries(price).map(([k, v]) => [k, naira(v)]))} />
         </div>

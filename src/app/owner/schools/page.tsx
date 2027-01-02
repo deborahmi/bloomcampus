@@ -8,7 +8,7 @@ import { NewSchoolForm } from '../new-school'
 export default async function Schools() {
   const supabase = await requireOwner()
   const host = (await siteOrigin()).replace(/^https?:\/\//, '')
-  const { data: schools, error } = await supabase.from('schools').select('id, name, slug, plan, status, created_at, group_id, branch_name').order('created_at', { ascending: false })
+  const { data: schools, error } = await supabase.from('schools').select('id, name, slug, plan, status, created_at, group_id, branch_name, verified_at').order('created_at', { ascending: false })
   return (
     <>
       <h2>Schools</h2>
@@ -29,7 +29,7 @@ export default async function Schools() {
               <tbody>
                 {(schools ?? []).filter((s) => s.status === 'pending').map((s) => (
                   <tr key={s.id}>
-                    <td>{s.name}</td>
+                    <td>{s.name}{s.group_id || s.verified_at ? (s.group_id ? null : <div className="ok" style={{ fontSize: 12 }}>Email verified ✓</div>) : <div className="no" style={{ fontSize: 12 }}>Email not verified yet</div>}</td>
                     <td>{s.group_id ? 'New branch' : 'New school'}</td>
                     <td>{new Date(s.created_at).toLocaleDateString('en-GB')}</td>
                     <td style={{ textTransform: 'capitalize' }}>{s.plan}</td>

@@ -51,7 +51,7 @@ export async function createSchool(_prev: FormState, fd: FormData): Promise<Form
 
   const { data: school, error: schoolError } = await admin
     .from('schools')
-    .insert({ name, slug, plan, levels, boarding_mode: mode, status: 'active' })
+    .insert({ name, slug, plan, levels, boarding_mode: mode, status: 'active', verified_at: new Date().toISOString() })
     .select('id')
     .single()
   let failed = schoolError
