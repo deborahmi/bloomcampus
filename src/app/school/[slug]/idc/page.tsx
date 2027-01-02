@@ -1,3 +1,5 @@
+import { qrText } from '@/lib/qr'
+import { qrSvg } from '@/lib/qr-svg'
 import { stripes } from '@/lib/colour'
 import { planGate } from '../plan-gate'
 import { fullAddress, inkOn } from '@/lib/colour'
@@ -41,6 +43,8 @@ export default async function MakeIdCards({ params, searchParams }: Props) {
   const { data: all } = await supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, photo_path, parents ( name, phone )').eq('school_id', school.id).eq('classroom_id', room.id).eq('status', 'active').order('surname').order('first_name')
   const students = (all ?? []).filter((s) => !q.student || s.id === q.student)
   const pics = await photoUrls(students.map((s) => s.photo_path))
+  // Each card carries the student's own code, for scanning at the gate.
+  const codes = new Map(await Promise.all(students.map(async (s) => [s.id, await qrSvg(qrText('student', s.id))] as [string, string])))
   /* eslint-disable @next/next/no-img-element -- logos come from the school's own storage, photos from short-lived private links */
   const logoMark = logo ? <img src={logo} alt="" style={{ width: tall ? '9mm' : '8mm', height: tall ? '9mm' : '8mm', objectFit: 'contain', background: '#fff', borderRadius: '1.5mm', padding: '0.5mm', flexShrink: 0 }} /> : null
   return (
@@ -119,9 +123,12 @@ export default async function MakeIdCards({ params, searchParams }: Props) {
               {d.gender ? <div><b>Gender:</b> {s.gender}</div> : null}
               {d.parent ? <div><b>Parent / guardian:</b> {parent?.name ?? '—'}</div> : null}
               {d.parent ? <div><b>Phone:</b> {parent?.phone ?? '—'}</div> : null}
-              <div style={{ marginTop: 'auto' }}>
+              <div style={{ marginTop: 'auto', display: 'flex', gap: '2mm', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                <div style={{ minWidth: 0 }}>
                 {d.signer ? <div style={{ borderTop: '1px solid #333', width: '34mm', maxWidth: '100%', fontSize: '7pt', paddingTop: '0.5mm' }}>{d.signer}</div> : null}
                 {d.note ? <div style={{ marginTop: '1.5mm', fontSize: '6.5pt', color: '#444' }}>{d.note}</div> : null}
+                </div>
+                <div aria-label="QR code for attendance" style={{ width: '17mm', height: '17mm', flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: codes.get(s.id) ?? '' }} />
               </div>
             </div>
           </div>

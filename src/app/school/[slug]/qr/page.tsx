@@ -30,7 +30,7 @@ export default async function LogBook({ params, searchParams }: Props) {
       <h2>QR LogBook</h2>
       <Notice error={q.error} />
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
-      <div className="note">Staff time book and student attendance. Mark them here by hand; scanning a QR code at the gate comes later.</div>
+      <div className="note">Staff time book and student attendance, filled by QR scans at the gate or classroom. You can also mark them here by hand.</div>
       <div className="card">
         <form method="get" className="row" style={{ alignItems: 'end' }}>
           <input type="hidden" name="tab" value={tab} />
@@ -41,6 +41,7 @@ export default async function LogBook({ params, searchParams }: Props) {
         <p style={{ margin: '12px 0 0', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {canManage ? <Link href={link('staff')} className={tab === 'staff' ? 'btn' : 'btn g'}>Staff time book</Link> : null}
           <Link href={link('students')} className={tab === 'students' ? 'btn' : 'btn g'}>Student attendance</Link>
+          <Link href={`/school/${slug}/scan`} className="btn g">📷 Scan QR codes</Link>
         </p>
       </div>
     </>
