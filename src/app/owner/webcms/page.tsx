@@ -106,7 +106,9 @@ export default async function WebsiteContent({ searchParams }: { searchParams: P
         ))}
       </Section>
       <Section open={open} id="faq" title="Questions"><Head s={c.faq} /><Rows list="items" cols={[{ key: 'q', label: 'Question', width: 300 }, { key: 'a', label: 'Answer', area: true }]} rows={c.faq.items} /></Section>
-      <Section open={open} id="labels" title="Menu and button labels">
+      <Section open={open} id="labels" title="Website name, menu and button labels">
+        <label>Website name</label><input name="siteName" type="text" maxLength={40} defaultValue={c.labels.siteName} aria-label="Website name" required style={{ maxWidth: 360 }} />
+        <p className="hint" style={{ margin: '2px 0 8px' }}>Shown beside the logo on every page and in the browser tab. Sentences inside the product that mention Bloom Campus by name are not changed.</p>
         <div className="row">
           {([['navFeatures', 'Menu: features'], ['navRoles', 'Menu: who it is for'], ['navPricing', 'Menu: pricing'], ['navFaq', 'Menu: questions']] as const).map(([k, label]) => (
             <div key={k}><label>{label}</label><input name={k} type="text" maxLength={40} defaultValue={c.labels[k]} aria-label={label} required /></div>

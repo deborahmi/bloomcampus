@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { requireOwner } from '@/lib/auth'
 import { ownerMenu } from '@/lib/menu'
 import { SideNav } from '@/components/side-nav'
-import { Brand } from '@/components/brand'
+import { SiteBrand } from '@/components/site-brand'
 import { Busy } from '@/components/busy'
 import { ThemePicker } from '@/components/theme-picker'
 import { Loader } from '@/components/loader'
@@ -24,7 +24,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="top">
-        <Brand />
+        <SiteBrand />
         <div className="tabs"><Bell slug={null} /><ThemePicker /><span className="tab on">Bloom Campus owner</span></div>
       </div>
       <div className="shell">

@@ -1,4 +1,5 @@
-export function Brand() {
+// The logo and the website's name. The owner can change the name under Website Content.
+export function Brand({ name = 'Bloom Campus' }: { name?: string }) {
   return (
     <b>
       <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
@@ -14,7 +15,7 @@ export function Brand() {
         <path d="M19 22c-1-5-5-6-9-5 0 4 4 7 9 5zM21 22c1-5 5-6 9-5 0 4-4 7-9 5z" fill="#fff" />
         <rect x="12" y="30" width="16" height="2.5" rx="1.2" fill="#fff" />
       </svg>
-      Bloom Campus
+      {name}
     </b>
   )
 }

@@ -1,11 +1,13 @@
+import { landingContent } from '@/lib/landing-data'
 import { ToTop } from '@/components/to-top'
 import { SiteTheme } from '@/components/site-theme'
 import type { Metadata } from 'next'
 import './globals.css'
 
-export const metadata: Metadata = {
-  title: 'Bloom Campus',
-  description: 'School management for nursery, primary and secondary schools.',
+// The browser tab shows the website's current name.
+export async function generateMetadata(): Promise<Metadata> {
+  const { labels } = await landingContent()
+  return { title: labels.siteName, description: 'School management for nursery, primary and secondary schools.' }
 }
 
 // Applies the saved colour theme and light or dark mode before the page paints, so there is no flash.

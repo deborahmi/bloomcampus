@@ -24,7 +24,7 @@ export default async function Home() {
   return (
     <div className="lp">
       <header className="lp-nav">
-        <Brand />
+        <Brand name={labels.siteName} />
         <nav aria-label="Page sections">
           <a href="#lp-feat">{labels.navFeatures}</a>
           <a href="#lp-roles">{labels.navRoles}</a>
@@ -147,7 +147,7 @@ export default async function Home() {
       <footer className="lp-foot">
         <div className="lp-in">
           <div>
-            <Brand />
+            <Brand name={labels.siteName} />
             <br />
             School management for Nigerian schools.
           </div>

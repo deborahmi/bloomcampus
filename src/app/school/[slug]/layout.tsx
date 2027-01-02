@@ -4,7 +4,7 @@ import { getSchool } from '@/lib/school'
 import { schoolMenu } from '@/lib/menu'
 import { classScope } from '@/lib/class-teacher'
 import { SideNav } from '@/components/side-nav'
-import { Brand } from '@/components/brand'
+import { SiteBrand } from '@/components/site-brand'
 import { BranchPicker } from '@/components/branch-picker'
 import { Busy } from '@/components/busy'
 import { ThemePicker } from '@/components/theme-picker'
@@ -39,7 +39,7 @@ async function Shell({ children, params }: Props) {
   return (
     <>
       <div className="top">
-        <Brand />
+        <SiteBrand />
         {sisters && sisters.length > 1 ? <BranchPicker current={slug} branches={sisters.map((b) => ({ slug: b.slug, label: b.branch_name ? `${b.branch_name} branch` : b.name }))} /> : null}
         <span className="hint sn">{school.name}</span>
         <div className="tabs">

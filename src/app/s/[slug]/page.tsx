@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { LoginButton } from '@/components/login'
-import { Brand } from '@/components/brand'
+import { SiteBrand } from '@/components/site-brand'
 import { Loader } from '@/components/loader'
 import '../../proto.css'
 
@@ -59,7 +59,7 @@ async function Site({ params }: Props) {
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 14px', position: 'sticky', top: 0, zIndex: 5, background: 'var(--sf)' }}>
-        <Link href="/" className="top" style={{ position: 'static', padding: 0, border: 0, background: 'none' }} aria-label="Bloom Campus home page"><Brand /></Link>
+        <Link href="/" className="top" style={{ position: 'static', padding: 0, border: 0, background: 'none' }} aria-label="Bloom Campus home page"><SiteBrand /></Link>
         <LoginButton label="🔐 Login" className="btn" school={{ name: school.name, slug: school.slug }} />
       </div>
       <main className="site" style={style}>
