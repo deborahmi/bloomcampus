@@ -48,7 +48,7 @@ export function SiteTheme() {
   const sb = e.sb || '#1c1c28'
   return (
     <>
-      {e.recolor ? <style>{`html[data-ev][data-ev] .bc,html[data-ev][data-ev] .lp{--b1:${e.b1};--b2:${e.b2};--sd:${sb}}html[data-ev] .totop{background:${e.b1}}`}</style> : null}
+      {e.recolor ? <style>{`html[data-ev][data-ev] .bc,html[data-ev][data-ev] .lp{--b1:${e.b1};--b2:${e.b2};--sd:${sb}}html[data-ev] .totop{background:${e.b1}}${e.side === 'gradient' ? `html[data-ev] .bc .side{background:linear-gradient(180deg,${sb},${e.b1})}` : ''}${e.tint ? `html[data-ev]:not([data-mode="dark"]) .bc .mp,html[data-ev]:not([data-mode="dark"]) .bc.bc-page{background:color-mix(in srgb,${e.b1} 7%,#fff)}` : ''}`}</style> : null}
       {e.banner && e.msg && !hidden ? (
         <div className="noprint" role="status" style={{ background: `linear-gradient(90deg,${e.b1},${e.b2})`, color: '#fff', textAlign: 'center', padding: '7px 40px 7px 12px', fontSize: 14, fontWeight: 700, position: 'relative', textShadow: '0 1px 2px rgba(0,0,0,.45)' }}>
           {e.emoji} {e.msg}

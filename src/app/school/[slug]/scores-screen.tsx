@@ -6,10 +6,10 @@ import { FilterSelect } from '@/components/filter-select'
 import { reopenScores, saveScores, submitScores } from './academics'
 import { Notice } from './notice'
 
-export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug: string; page: 'scores' | 'mysub'; cs?: string; error?: string; ok?: string }) {
+export async function ScoresScreen({ slug, page, cs: chosen, error, ok, hw }: { slug: string; page: 'scores' | 'mysub'; cs?: string; error?: string; ok?: string; hw?: string }) {
   const { supabase, school, canManage, userId } = await getSchool(slug)
   const [{ data: term }, { data: taught }, { data: rooms }, { data: subjects }, { data: me }] = await Promise.all([
-    supabase.from('terms').select('id, session_year, term_no, results_released').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
+    supabase.from('terms').select('id, session_year, term_no, results_released, starts_on, ends_on').eq('school_id', school.id).eq('is_current', true).maybeSingle(),
     supabase.from('class_subjects').select('id, classroom_id, subject_id, teacher_id').eq('school_id', school.id),
     supabase.from('classrooms').select('id, name, class_teacher_id, second_teacher_id, sort_order').eq('school_id', school.id).order('sort_order').order('name'),
     supabase.from('subjects').select('id, name').eq('school_id', school.id),
@@ -40,6 +40,27 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
   const parts = caParts(scheme)
   const got = new Map((scores ?? []).map((s) => [s.student_id, s]))
   const readOnly = term.results_released || !!lock
+  // "Fill from homework": works out each student's share of all homework marks this term and offers it as
+  // one CA, out of that CA's maximum. Nothing is saved until the teacher presses Save.
+  const fill = !readOnly ? parts.find((c) => c.key === hw) : undefined
+  const fromHomework = new Map<string, number>()
+  let registers = 0
+  if (fill) {
+    let q = supabase.from('homework').select('id, tasks, due_on').eq('school_id', school.id).eq('class_subject_id', cs.id)
+    if (term.starts_on) q = q.gte('due_on', term.starts_on)
+    if (term.ends_on) q = q.lte('due_on', term.ends_on)
+    const { data: work } = await q.limit(500)
+    const { data: marks } = work?.length ? await supabase.from('homework_scores').select('homework_id, student_id, score').in('homework_id', work.map((h) => h.id)) : { data: [] }
+    const outOf = new Map((work ?? []).map((h) => [h.id, ((h.tasks ?? []) as { marks: number }[]).reduce((n, x) => n + (Number(x.marks) || 0), 0)]))
+    // Only homework whose register has been filled in counts, so an unmarked one does not pull everybody down.
+    const used = new Set((marks ?? []).map((m) => m.homework_id))
+    registers = used.size
+    const total = [...used].reduce((n, id) => n + (outOf.get(id) ?? 0), 0)
+    if (total > 0) for (const st of students) {
+      const earned = (marks ?? []).filter((m) => m.student_id === st.id).reduce((n, m) => n + Number(m.score), 0)
+      fromHomework.set(st.id, Math.round((earned / total) * fill.max * 2) / 2)
+    }
+  }
   const hidden = (
     <>
       <input type="hidden" name="slug" value={slug} />
@@ -56,6 +77,14 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
       <div className="card">
         <FilterSelect name="cs" label="Subject and class" options={mine.map((x) => [x.id, x.label] as [string, string])} />
         <p className="hint" style={{ margin: '10px 0' }}>{termName(term)} · Total offering this subject: <b>{students?.length ?? 0}</b> · {parts.map((c) => `${c.label} is out of ${c.max}, `).join('')}Exam out of {Number(scheme.exam_max)}.</p>
+        {!readOnly && parts.length ? (
+          <form method="get" data-stay style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap', margin: '0 0 10px' }}>
+            <input type="hidden" name="cs" value={cs.id} />
+            <div><label htmlFor="sc-hw">Fill a CA from the homework registers</label><select id="sc-hw" name="hw" defaultValue={fill?.key ?? ''}><option value="">Choose a CA</option>{parts.map((c) => <option key={c.key} value={c.key}>{c.label} (out of {c.max})</option>)}</select></div>
+            <button className="btn g">Fill in</button>
+          </form>
+        ) : null}
+        {fill ? <div className="note">{registers ? <>{fill.label} below has been filled from {registers} homework register{registers === 1 ? '' : 's'} this term: each student’s share of all the homework marks, out of {fill.max}. A student with no score counts as 0. Check the marks, change any you wish, then press Save. Nothing is saved yet.</> : 'No homework register has been filled in for this subject this term, so there is nothing to fill from.'}</div> : null}
         <form action={saveScores}>
           {hidden}
           <div className="tw">
@@ -72,7 +101,7 @@ export async function ScoresScreen({ slug, page, cs: chosen, error, ok }: { slug
                     <tr key={s.id}>
                       <td>{s.first_name} {s.surname}</td>
                       {parts.map((c) => (
-                        <td key={c.key}>{readOnly ? g?.[c.key] ?? '—' : <input name={`${c.key}:${s.id}`} type="number" min={0} max={c.max} step="0.5" defaultValue={g?.[c.key] ?? ''} aria-label={`${c.label} mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
+                        <td key={c.key}>{readOnly ? g?.[c.key] ?? '—' : <input key={fill?.key === c.key ? 'hw' : 'own'} name={`${c.key}:${s.id}`} type="number" min={0} max={c.max} step="0.5" defaultValue={fill?.key === c.key && fromHomework.has(s.id) ? fromHomework.get(s.id) : g?.[c.key] ?? ''} aria-label={`${c.label} mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
                       ))}
                       <td>{readOnly ? g?.exam ?? '—' : <input name={`ex:${s.id}`} type="number" min={0} max={Number(scheme.exam_max)} step="0.5" defaultValue={g?.exam ?? ''} aria-label={`Exam mark for ${s.first_name} ${s.surname}`} style={{ width: 90 }} />}</td>
                       <td>{total ?? '—'}</td>

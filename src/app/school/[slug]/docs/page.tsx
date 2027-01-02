@@ -1,3 +1,4 @@
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
 import { getSchool } from '@/lib/school'
 import { TAGS, templatesFor } from '@/lib/letters'
 import { Modal } from '@/components/modal'
@@ -9,7 +10,8 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?
 export default async function LettersAndDocuments({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
-  const { supabase, school, canManage, userId } = await getSchool(slug)
+  const { supabase, school, canManage, userId, isOwner } = await getSchool(slug)
+  const own = isOwner || planAllows(school.plan, FEATURE_MIN.ownDocuments)
   if (!canManage) return (<><h2>Letters &amp; Documents</h2><div className="card">Only the school’s management can write and issue letters.</div></>)
   const [{ data: rows }, { data: staff }, { data: students }, { data: rooms }] = await Promise.all([
     supabase.from('doc_templates').select('id, key, title, audience, body').eq('school_id', school.id).order('title'),
@@ -27,7 +29,7 @@ export default async function LettersAndDocuments({ params, searchParams }: Prop
       <Notice error={q.error} />
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
       <div className="note">These are your school’s own templates. Edit the wording once, and every letter is filled in automatically. You can also write new ones.</div>
-      <p><Modal label="+ New document" title="New document" wide><TemplateForm slug={slug} id="" title="" body="" tags={TAGS} audience="staff" isNew /></Modal></p>
+      {own ? <p><Modal label="+ New document" title="New document" wide><TemplateForm slug={slug} id="" title="" body="" tags={TAGS} audience="staff" isNew /></Modal></p> : <p className="hint">🔒 Writing your own documents is part of the Standard plan. The four standard documents can still be edited and issued.</p>}
       {list.map((tpl) => {
         const toStudent = tpl.audience === 'student'
         return (

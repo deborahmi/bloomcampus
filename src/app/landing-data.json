@@ -567,5 +567,14 @@
   "banner": {
     "title": "Ready to bring your school online?",
     "text": "Registration is free. No card needed."
+  },
+  "labels": {
+    "navFeatures": "Features",
+    "navRoles": "Who it is for",
+    "navPricing": "Pricing",
+    "navFaq": "FAQ",
+    "create": "Create your school account",
+    "login": "School log in",
+    "start": "Start free"
   }
 }

@@ -1,5 +1,6 @@
 'use server'
 
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
 import { NOTE_PICTURES, notePicturePath, removePhotoFiles, saveNotePicture } from '@/lib/photos'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
@@ -127,6 +128,7 @@ export async function payrollStep(fd: FormData) {
   const step = t(fd, 'step')
   const page = `exp?tab=payroll&month=${month}`
   const { supabase, school, canAdmin, canFinance, userId } = await getSchool(slug)
+  if (!planAllows(school.plan, FEATURE_MIN.payroll)) back(slug, page, 'Payroll is part of the Premium plan.')
   if (!canFinance) back(slug, 'exp', 'Only the school admin and accountant can work on the payroll.')
   if (!isMonth(month)) back(slug, 'exp?tab=payroll', 'Choose the payroll month.')
   const { data: run } = await supabase.from('payroll_runs').select('status, total').eq('school_id', school.id).eq('month', month).maybeSingle()

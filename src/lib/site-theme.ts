@@ -1,5 +1,5 @@
 // The owner's website theme. No database code here, so the rules can be tested on their own.
-export type SiteEvent = { id: string; name: string; emoji: string; start: string; end: string; deco: 'fall' | 'rise' | 'none'; syms: string; recolor: boolean; b1: string; b2: string; sb: string; msg: string; banner: boolean; state: 'on' | 'off' | 'dates' }
+export type SiteEvent = { id: string; name: string; emoji: string; start: string; end: string; deco: 'fall' | 'rise' | 'none'; syms: string; recolor: boolean; b1: string; b2: string; sb: string; msg: string; banner: boolean; welcome: string; tint: boolean; side: 'solid' | 'gradient'; state: 'on' | 'off' | 'dates' }
 export type SiteTheme = { mode: 'all' | 'one'; theme: number; modes: boolean; events: SiteEvent[] }
 export const THEME_NAMES = ['Violet & Coral', 'Emerald & Gold', 'Ocean', 'Sunset', 'Slate & Sky']
 
@@ -14,7 +14,7 @@ export function cleanEvent(raw: unknown): SiteEvent {
     name: text(e.name, 60) || 'Event', emoji: text(e.emoji, 8), start: isDay(e.start) ? e.start : '', end: isDay(e.end) ? e.end : '',
     deco: e.deco === 'rise' || e.deco === 'none' ? e.deco : 'fall', syms: text(e.syms, 40),
     recolor: e.recolor !== false, b1: colour(e.b1, '#6d4aff'), b2: colour(e.b2, '#ff7a59'), sb: colour(e.sb, ''),
-    msg: text(e.msg, 160), banner: e.banner !== false, state: e.state === 'on' || e.state === 'dates' ? e.state : 'off',
+    msg: text(e.msg, 160), banner: e.banner !== false, welcome: text(e.welcome, 160), tint: e.tint === true, side: e.side === 'gradient' ? 'gradient' : 'solid', state: e.state === 'on' || e.state === 'dates' ? e.state : 'off',
   }
 }
 export function themeOf(raw: unknown): SiteTheme {
@@ -40,7 +40,7 @@ export type PublicTheme = { mode: 'all' | 'one'; theme: number; modes: boolean; 
 export function publicTheme(raw: unknown, today: string): PublicTheme {
   const t = themeOf(raw)
   const e = activeEvent(t, today)
-  return { mode: t.mode, theme: t.theme, modes: t.modes, event: e ? { name: e.name, emoji: e.emoji, deco: e.deco, syms: e.syms, recolor: e.recolor, b1: e.b1, b2: e.b2, sb: e.sb, msg: e.msg, banner: e.banner } : null }
+  return { mode: t.mode, theme: t.theme, modes: t.modes, event: e ? { name: e.name, emoji: e.emoji, deco: e.deco, syms: e.syms, recolor: e.recolor, b1: e.b1, b2: e.b2, sb: e.sb, msg: e.msg, banner: e.banner, welcome: e.welcome, tint: e.tint, side: e.side } : null }
 }
 
 // Ready-made events. Dates are month and day; the year is filled in when one is added.

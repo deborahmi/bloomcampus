@@ -1,6 +1,6 @@
 import { getSchool } from '@/lib/school'
 import { billingState } from '@/lib/billing'
-import { RATE, TERM_DAYS, cap, naira, termName } from '@/lib/plans'
+import { TERM_DAYS, cap, naira, termName } from '@/lib/plans'
 import { Modal } from '@/components/modal'
 import { GRACE_DAYS, PAUSED } from '@/lib/plan-lock'
 import { bankLine } from '@/lib/bank'
@@ -79,7 +79,7 @@ export default async function Billing({ params, searchParams }: Props) {
           return (
             <div key={p.name} className={`plan ${key === school.plan ? 'on' : ''}`}>
               <h3>{p.name}</h3>
-              <div className="pr">{naira(RATE[key] ?? p.price)}</div>
+              <div className="pr">{naira(p.price)}</div>
               <div className="hint">per student per term</div>
               <ul>
                 {p.items.map((i) => <li key={i.text} className={i.on ? '' : 'no'}>{i.on ? '✓ ' : ''}{i.text}</li>)}

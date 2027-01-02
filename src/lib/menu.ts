@@ -1,3 +1,4 @@
+import { screenAllowed } from './plan-features'
 import menu from './menu.json'
 import type { NavGroup } from '@/components/side-nav'
 
@@ -9,14 +10,15 @@ type Raw = (string | undefined)[]
 const roles = menu.roles as unknown as Record<string, { name: string; ok: string[] | '*' | null; groups: [string, Raw[]][] | null }>
 const extra = menu.extra as unknown as Record<string, [string, Raw[]]>
 
-function group(title: string, raw: Raw[], base: string, home: string): NavGroup {
-  return { title, items: raw.map(([key, text, tag]) => ({ key: key!, text: RENAME[key!] ?? text!, href: key === home ? base : `${base}/${key}`, built: BUILT.has(key!), isNew: tag === 'NEW' })) }
+function group(title: string, raw: Raw[], base: string, home: string, plan?: string): NavGroup {
+  return { title, items: raw.map(([key, text, tag]) => ({ key: key!, text: `${RENAME[key!] ?? text!}${plan && !screenAllowed(plan, key!) ? ' 🔒' : ''}`, href: key === home ? base : `${base}/${key}`, built: BUILT.has(key!), isNew: tag === 'NEW' })) }
 }
 
 // Pages a teacher only gets when they are the class teacher of some class.
 const CLASS_TEACHER_ONLY = ['report', 'subjects', 'reg', 'qr', 'students', 'tcl', 'idc']
 
-export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean, boardingMode: string, classTeacher = true): NavGroup[] {
+// `plan` puts a lock beside the screens the school's plan does not include.
+export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean, boardingMode: string, classTeacher = true, plan?: string): NavGroup[] {
   const base = `/school/${slug}`
   const keys = memberRoles.map((r) => ROLE_KEY[r]).filter(Boolean)
   const all = isOwner || keys.some((k) => roles[k]?.ok === '*')
@@ -26,11 +28,11 @@ export function schoolMenu(slug: string, memberRoles: string[], isOwner: boolean
   // A day school has nothing to do with boarding anywhere in the menu.
   const BOARDING_ONLY = ['sexeat', 'shmsg', 'hexeat']
   const fits = ([key]: Raw) => boardingMode !== 'day' || !BOARDING_ONLY.includes(key!)
-  for (const k of keys) if (extra[k] && (k !== 'house' || boardingMode !== 'day')) out.push(group(extra[k][0], extra[k][1].filter(fits), base, 'stats'))
+  for (const k of keys) if (extra[k] && (k !== 'house' || boardingMode !== 'day')) out.push(group(extra[k][0], extra[k][1].filter(fits), base, 'stats', plan))
   for (const [title, raw] of menu.groups as unknown as [string, Raw[]][]) {
     if (title === 'Boarding' && boardingMode === 'day') continue
     const items = raw.filter(([key]) => all || allowed.has(key!)).flatMap((item) => (item[0] === 'billing' && all ? [item, ['branches', 'Branches', 'NEW'] as Raw] : [item]))
-    if (items.length) out.push(group(title, items, base, 'stats'))
+    if (items.length) out.push(group(title, items, base, 'stats', plan))
   }
   if (!out.some((g) => g.items.some((i) => i.key === 'out'))) out.push({ title: 'Account', items: [{ key: 'out', text: 'Logout', href: '#', built: true }] })
   return out

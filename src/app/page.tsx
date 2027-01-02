@@ -20,16 +20,16 @@ const Cards = ({ items }: { items: { icon: string; title: string; text: string }
 )
 
 export default async function Home() {
-  const { hero, features, roles, steps, pricing, faq, banner } = await landingContent()
+  const { hero, features, roles, steps, pricing, faq, banner, labels } = await landingContent()
   return (
     <div className="lp">
       <header className="lp-nav">
         <Brand />
         <nav aria-label="Page sections">
-          <a href="#lp-feat">Features</a>
-          <a href="#lp-roles">Who it is for</a>
-          <a href="#lp-price">Pricing</a>
-          <a href="#lp-faq">FAQ</a>
+          <a href="#lp-feat">{labels.navFeatures}</a>
+          <a href="#lp-roles">{labels.navRoles}</a>
+          <a href="#lp-price">{labels.navPricing}</a>
+          <a href="#lp-faq">{labels.navFaq}</a>
         </nav>
         <span className="bc" style={{ display: 'inline-flex', gap: 6 }}><ThemePicker /></span>
         <LoginButton />
@@ -41,8 +41,8 @@ export default async function Home() {
               <h1>{hero.title}</h1>
               <p className="s">{hero.sub}</p>
               <div className="lp-cta">
-                <Link href="/register" className="btn">Create your school account</Link>
-                <LoginButton label="School log in" />
+                <Link href="/register" className="btn">{labels.create}</Link>
+                <LoginButton label={labels.login} />
               </div>
               <div className="lp-chips">
                 {hero.chips.map((c) => (
@@ -121,7 +121,7 @@ export default async function Home() {
               ))}
             </div>
             <p style={{ textAlign: 'center', marginTop: 16 }}>
-              <Link href="/register" className="btn">Start free</Link>
+              <Link href="/register" className="btn">{labels.start}</Link>
             </p>
           </div>
         </section>
@@ -140,7 +140,7 @@ export default async function Home() {
         <section className="lp-banner">
           <h2>{banner.title}</h2>
           <p>{banner.text}</p>
-          <Link href="/register" className="btn">Create your school account</Link>{' '}
+          <Link href="/register" className="btn">{labels.create}</Link>{' '}
           <LoginButton className="btn line" />
         </section>
       </main>

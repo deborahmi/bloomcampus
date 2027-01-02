@@ -1,5 +1,6 @@
 'use server'
 
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
 import { naira } from '@/lib/plans'
 import { FINANCE, notify } from '@/lib/notify'
 import { randomUUID } from 'node:crypto'
@@ -24,6 +25,7 @@ async function order(fd: FormData, intoAccount = false) {
   const slug = t(fd, 'slug')
   const term = t(fd, 'term_id')
   const ctx = await getSchool(slug)
+  if (!planAllows(ctx.school.plan, FEATURE_MIN.onlinePay)) back(slug, term, 'Online payment is not available at your school. Please pay at the school office.')
   const { data: me } = await ctx.supabase.from('students').select('id').eq('school_id', ctx.school.id).eq('user_id', ctx.userId).maybeSingle()
   if (!me) back(slug, term, 'Only a student’s own sign-in can pay here.')
   const { students, bills, paid } = await termFees(ctx.supabase, ctx.school.id, term)

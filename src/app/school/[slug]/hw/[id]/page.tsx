@@ -46,7 +46,7 @@ export default async function HomeworkRegister({ params, searchParams }: Props) 
             </tbody>
           </table>
         </div>
-        <p className="hint">Leave a box empty for a student who has not handed it in. Students see their own score under Homework. These scores are kept here; they are not added to CA marks automatically.</p>
+        <p className="hint">Leave a box empty for a student who has not handed it in. Students see their own score under Homework. To use them for a CA, open the subject’s scores and choose “Fill a CA from the homework registers”.</p>
         <button className="btn">Save scores</button>
       </form>
     </>

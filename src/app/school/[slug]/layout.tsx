@@ -51,7 +51,7 @@ async function Shell({ children, params }: Props) {
         </div>
       </div>
       <div className="shell">
-        <SideNav groups={schoolMenu(slug, roles, isOwner, menuMode, scope.all || scope.rooms.length > 0)} />
+        <SideNav groups={schoolMenu(slug, roles, isOwner, menuMode, scope.all || scope.rooms.length > 0, isOwner ? undefined : school.plan)} />
         <section className="mp"><Busy>{children}</Busy></section>
       </div>
     </>

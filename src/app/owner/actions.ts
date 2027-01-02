@@ -198,7 +198,7 @@ export async function saveEvent(fd: FormData) {
     const state = step === 'on' ? 'on' : step === 'off' ? 'off' : step === 'dates' ? 'dates' : old.state
     const next = cleanEvent({
       id, name: text(fd, 'name'), emoji: text(fd, 'emoji'), start: text(fd, 'start'), end: text(fd, 'end'), deco: text(fd, 'deco'), syms: text(fd, 'syms'),
-      recolor: fd.get('recolor') === 'on', b1: text(fd, 'b1'), b2: text(fd, 'b2'), sb: text(fd, 'sb'), msg: text(fd, 'msg'), banner: fd.get('banner') === 'on', state,
+      recolor: fd.get('recolor') === 'on', b1: text(fd, 'b1'), b2: text(fd, 'b2'), sb: text(fd, 'sb'), msg: text(fd, 'msg'), banner: fd.get('banner') === 'on', welcome: text(fd, 'welcome'), tint: fd.get('tint') === 'on', side: text(fd, 'side'), state,
     })
     if (next.end && next.start && next.end < next.start) return 'The end date is before the start date.'
     if (state === 'dates' && !next.start) return 'Give the event a start date before telling it to use its dates.'
@@ -238,10 +238,17 @@ export async function saveContent(fd: FormData) {
   else if (section === 'features' || section === 'roles') next = { ...now, [section]: { ...head, items: cards() } }
   else if (section === 'steps') next = { ...now, steps: { ...head, items: formRows(fd, 'items', ['title', 'text']) } }
   else if (section === 'faq') next = { ...now, faq: { ...head, items: formRows(fd, 'items', ['q', 'a']) } }
+  else if (section === 'labels') next = { ...now, labels: Object.fromEntries(Object.keys(now.labels).map((k) => [k, text(fd, k)])) }
   else if (section === 'banner') next = { ...now, banner: { title: text(fd, 'title'), text: text(fd, 'text') } }
   else if (section === 'pricing') next = { ...now, pricing: { ...head, plans: now.pricing.plans.map((p, i) => ({ per: text(fd, `per.${i}`), items: formRows(fd, `plan${i}`, ['text', 'on']).map((r) => ({ text: r.text, on: r.on === 'on' })) })) } }
   else return back('Choose a section to save.')
-  const { error } = await admin.from('platform_settings').update({ content: section === 'restore' ? null : landingOf(next) }).eq('id', true)
+  const change: Record<string, unknown> = { content: section === 'restore' ? null : landingOf(next) }
+  if (section === 'pricing') {
+    const typed = now.pricing.plans.map((p, i) => [p.name.toLowerCase(), text(fd, `price.${i}`)] as const)
+    if (typed.some(([, v]) => !/^\d{1,7}$/.test(v))) return back('Each price must be a whole number of naira.')
+    change.rates = Object.fromEntries(typed.map(([k, v]) => [k, Number(v)]))
+  }
+  const { error } = await admin.from('platform_settings').update(change).eq('id', true)
   if (!error) updateTag('landing')
   return back(error ? 'The website could not be saved. Please try again.' : undefined, section === 'restore' ? 'The original website wording is back.' : 'Saved. The landing page shows it now.')
 }

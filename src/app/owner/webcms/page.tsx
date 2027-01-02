@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireOwner } from '@/lib/auth'
 import { landingOf } from '@/lib/landing'
-import { RATE, naira } from '@/lib/plans'
+import { ratesOf } from '@/lib/rates'
 import { saveContent } from '../actions'
 
 type Col = { key: string; label: string; width?: number; area?: boolean; tick?: boolean }
@@ -61,8 +61,9 @@ function Head({ s }: { s: { title: string; sub: string } }) {
 export default async function WebsiteContent({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; open?: string }> }) {
   const q = await searchParams
   const supabase = await requireOwner()
-  const { data } = await supabase.from('platform_settings').select('content').maybeSingle()
+  const { data } = await supabase.from('platform_settings').select('content, rates').maybeSingle()
   const c = landingOf(data?.content)
+  const price = ratesOf(data?.rates)
   const open = q.open ?? 'hero'
   return (
     <>
@@ -94,15 +95,29 @@ export default async function WebsiteContent({ searchParams }: { searchParams: P
       <Section open={open} id="steps" title="Steps"><Head s={c.steps} /><Rows list="items" cols={[{ key: 'title', label: 'Step', width: 240 }, { key: 'text', label: 'Text', area: true }]} rows={c.steps.items} spare={1} /></Section>
       <Section open={open} id="pricing" title="Pricing and what each plan lists">
         <Head s={c.pricing} />
+        <p className="hint">These prices are what schools are charged. A new price applies straight away, including to the term in progress: a school that has already paid for this term at the old price would be asked for the difference. Change prices between terms.</p>
         {c.pricing.plans.map((p, i) => (
           <div key={p.name} style={{ marginTop: 14 }}>
-            <p style={{ margin: '0 0 4px' }}><b>{p.name}</b> · {naira(RATE[p.name.toLowerCase()] ?? p.price)} <span className="hint">(the price is what schools are charged, so it is not edited here)</span></p>
+            <p style={{ margin: '0 0 4px' }}><b>{p.name}</b></p>
+            <label>Price per student per term (₦)</label><input name={`price.${i}`} type="number" min={0} max={1000000} step={1} defaultValue={price[p.name.toLowerCase()]} aria-label={`Price, ${p.name}`} required style={{ maxWidth: 200 }} />
             <label>Words after the price</label><input name={`per.${i}`} type="text" defaultValue={p.per} aria-label={`Words after the price, ${p.name}`} />
             <Rows list={`plan${i}`} cols={[{ key: 'text', label: 'What the plan lists' }, { key: 'on', label: 'Included', width: 90, tick: true }]} rows={p.items} />
           </div>
         ))}
       </Section>
       <Section open={open} id="faq" title="Questions"><Head s={c.faq} /><Rows list="items" cols={[{ key: 'q', label: 'Question', width: 300 }, { key: 'a', label: 'Answer', area: true }]} rows={c.faq.items} /></Section>
+      <Section open={open} id="labels" title="Menu and button labels">
+        <div className="row">
+          {([['navFeatures', 'Menu: features'], ['navRoles', 'Menu: who it is for'], ['navPricing', 'Menu: pricing'], ['navFaq', 'Menu: questions']] as const).map(([k, label]) => (
+            <div key={k}><label>{label}</label><input name={k} type="text" maxLength={40} defaultValue={c.labels[k]} aria-label={label} required /></div>
+          ))}
+        </div>
+        <div className="row">
+          {([['create', 'Button: create account'], ['login', 'Button: log in'], ['start', 'Button under the plans']] as const).map(([k, label]) => (
+            <div key={k}><label>{label}</label><input name={k} type="text" maxLength={40} defaultValue={c.labels[k]} aria-label={label} required /></div>
+          ))}
+        </div>
+      </Section>
       <Section open={open} id="banner" title="Closing banner">
         <label>Headline</label><input name="title" type="text" defaultValue={c.banner.title} aria-label="Headline" required />
         <label>Line under it</label><input name="text" type="text" defaultValue={c.banner.text} aria-label="Line under it" />

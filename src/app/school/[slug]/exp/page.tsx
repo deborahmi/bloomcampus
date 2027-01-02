@@ -1,3 +1,5 @@
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
+import { UpgradeCard } from '../plan-wall'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { naira } from '@/lib/plans'
@@ -15,7 +17,7 @@ const STATUS: Record<string, string> = { draft: 'Draft', submitted: 'Submitted, 
 export default async function ExpensesAndPayroll({ params, searchParams }: Props) {
   const { slug } = await params
   const q = await searchParams
-  const { supabase, school, canFinance, canAdmin } = await getSchool(slug)
+  const { supabase, school, canFinance, canAdmin, isOwner } = await getSchool(slug)
   if (!canFinance) return (<><h2>Expenses &amp; Payroll</h2><div className="card">Only the school admin and accountant can see expenses and payroll.</div></>)
   const payroll = q.tab === 'payroll'
   const today = new Date().toISOString().slice(0, 10)
@@ -94,6 +96,7 @@ export default async function ExpensesAndPayroll({ params, searchParams }: Props
     )
   }
 
+  if (!isOwner && !planAllows(school.plan, FEATURE_MIN.payroll)) return (<>{head('Payroll')}<UpgradeCard slug={slug} need={FEATURE_MIN.payroll} what="Payroll" staff /></>)
   const { data: runs } = await supabase.from('payroll_runs').select('month, status, total, lines').eq('school_id', school.id).order('month', { ascending: false })
   const months = [...new Set([...recentMonths(today), ...(runs ?? []).map((r) => r.month as string)])].sort().reverse()
   const month = isMonth(q.month ?? '') && months.includes(q.month!) ? q.month! : months[0]

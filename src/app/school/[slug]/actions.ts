@@ -215,6 +215,8 @@ export async function addStaff(fd: FormData) {
     })
     .select('id')
     .single()
+  // Added from an accepted application: the application is marked so it is not added twice.
+  if (!error && staff && /^[0-9a-f-]{36}$/.test(t(fd, 'application'))) await supabase.from('applications').update({ enrolled_staff_id: staff.id }).eq('school_id', school.id).eq('id', t(fd, 'application'))
   let failed = error
   if (!failed && staff && userId && roles.length) {
     const res = await supabase.from('memberships').insert(roles.map((role) => ({ school_id: school.id, user_id: userId, role, section })))

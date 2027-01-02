@@ -1,7 +1,7 @@
 import { StaffScreen } from '../staff-screen'
 
-export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; app?: string }> }) {
   const { slug } = await params
-  const { error } = await searchParams
-  return <StaffScreen slug={slug} kind="admin" error={error} />
+  const { error, app } = await searchParams
+  return <StaffScreen slug={slug} kind="admin" error={error} app={app} />
 }

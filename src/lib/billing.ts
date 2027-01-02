@@ -1,6 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { RATE } from './plans'
+import { rates } from './rates'
 import { standing, type Standing } from './plan-lock'
 
 export type PlanPayment = { id: string; term_id: string; students: number; rate: number; amount: number; method: string; status: string; reference: string; depositor: string | null; depositor_bank: string | null; paid_on: string | null; created_at: string }
@@ -13,7 +13,8 @@ export async function billingState(supabase: SupabaseClient, school: { id: strin
     supabase.from('students').select('id', { count: 'exact', head: true }).eq('school_id', school.id).eq('status', 'active'),
     supabase.from('plan_payments').select('id, term_id, students, rate, amount, method, status, reference, depositor, depositor_bank, paid_on, created_at').eq('school_id', school.id).order('created_at', { ascending: false }),
   ])
-  const rate = RATE[school.plan] ?? RATE.standard
+  const price = await rates()
+  const rate = price[school.plan] ?? price.standard
   const active = count ?? 0
   const all = (payments ?? []) as PlanPayment[]
   const paid = all.filter((p) => term && p.term_id === term.id && p.status === 'paid').reduce((sum, p) => sum + Number(p.amount), 0)

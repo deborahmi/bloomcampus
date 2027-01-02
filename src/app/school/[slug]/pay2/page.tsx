@@ -1,3 +1,4 @@
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { termFees, termsAndRooms } from '@/lib/fees-data'
@@ -70,7 +71,9 @@ export default async function PayFees({ params, searchParams }: Props) {
           {book.left > 0 ? (
             <>
               <p style={{ margin: '10px 0' }}>Left to pay: <b>{naira(book.left)}</b>{book.balance > 0 && book.balance < book.left ? <> · compulsory: <b>{naira(book.balance)}</b></> : null}{waiting ? <span className="hint"> · {naira(waiting)} is being checked by the school</span> : null}</p>
-              <PayForm slug={slug} termId={term.id} left={book.left} mustPay={book.balance} online={!!key} accounts={owed} today={new Date().toISOString().slice(0, 10)} />
+              {planAllows(school.plan, FEATURE_MIN.onlinePay) ? (
+                <PayForm slug={slug} termId={term.id} left={book.left} mustPay={book.balance} online={!!key} accounts={owed} today={new Date().toISOString().slice(0, 10)} />
+              ) : <p className="hint">Please pay at the school office. Your receipt will appear under your payment history.</p>}
             </>
           ) : null}
         </div>

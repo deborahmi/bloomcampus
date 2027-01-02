@@ -44,5 +44,6 @@ export function landingOf(raw: unknown): Landing {
     },
     faq: { title: str(faq.title, o.faq.title, 120), sub: soft(faq.sub ?? o.faq.sub, 300), items: rows(faq.items, o.faq.items, 20, (x) => (soft(x.q, 200) ? { q: soft(x.q, 200), a: soft(x.a, 800) } : null)) },
     banner: { title: str(banner.title, o.banner.title, 120), text: soft(banner.text ?? o.banner.text, 300) },
+    labels: Object.fromEntries(Object.entries(o.labels).map(([k, v]) => [k, str(part(raw, 'labels')[k], v, 40)])) as Landing['labels'],
   } as Landing
 }

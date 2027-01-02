@@ -67,6 +67,16 @@ export default async function WebsiteTheme({ searchParams }: { searchParams: Pro
           <label htmlFor={`eg-${e.id}`}>Greeting message</label>
           <input id={`eg-${e.id}`} name="msg" type="text" maxLength={160} defaultValue={e.msg} />
           <label className="chk"><input type="checkbox" name="banner" defaultChecked={e.banner} /> Show the greeting across the top of every page</label>
+          <label htmlFor={`ew-${e.id}`}>Welcome message after login (optional)</label>
+          <input id={`ew-${e.id}`} name="welcome" type="text" maxLength={160} defaultValue={e.welcome} placeholder="Merry Christmas, {name}!" />
+          <p className="hint" style={{ margin: '2px 0 8px' }}>Use {'{name}'} for the person’s first name. It shows once on their portal home each time they open the site.</p>
+          <div className="row">
+            <div>
+              <label htmlFor={`et-${e.id}`}>Sidebar style</label>
+              <select id={`et-${e.id}`} name="side" defaultValue={e.side}><option value="solid">One colour</option><option value="gradient">Fading into the main colour</option></select>
+            </div>
+            <div style={{ alignSelf: 'end' }}><label className="chk" style={{ margin: 0 }}><input type="checkbox" name="tint" defaultChecked={e.tint} /> Tint the page background with the main colour</label></div>
+          </div>
           <p style={{ margin: '10px 0' }}>Status: <b>{eventStatus(e, today)}</b></p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn" name="step" value="save">Save</button>

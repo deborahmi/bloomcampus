@@ -1,5 +1,6 @@
 'use server'
 
+import { FEATURE_MIN, planAllows } from '@/lib/plan-features'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { STANDARD } from '@/lib/letters'
@@ -15,6 +16,7 @@ export async function saveTemplate(fd: FormData) {
   const { supabase, school, canManage } = await getSchool(slug)
   if (!canManage) back(slug, denied)
   const id = t(fd, 'id')
+  if (!id && !planAllows(school.plan, FEATURE_MIN.ownDocuments)) back(slug, 'Writing your own documents is part of the Standard plan.')
   const body = String(fd.get('body') ?? '').replace(/\r\n/g, '\n').slice(0, 12000)
   const title = t(fd, 'title').slice(0, 120)
   if (!title) back(slug, 'Give the document a title.')

@@ -15,8 +15,12 @@ const SCREEN: Record<Kind, { title: string; one: string; page: string; roles: [s
 const ROLE_NAME: Record<string, string> = { admin: 'School admin', principal: 'Principal', vice_principal: 'Vice principal', head_teacher: 'Head teacher', accountant: 'Accountant/Bursar', teacher: 'Teacher', house_staff: 'House master or mistress' }
 const SECTION: Record<string, string> = { all: 'Whole school', nursery_primary: 'Nursery & Primary', secondary: 'Secondary' }
 
-export async function StaffScreen({ slug, kind, error }: { slug: string; kind: Kind; error?: string }) {
+export async function StaffScreen({ slug, kind, error, app }: { slug: string; kind: Kind; error?: string; app?: string }) {
   const { supabase, school, canManage, canAdmin } = await getSchool(slug)
+  // Coming from Admissions: an accepted staff application, whose details fill the "New" form.
+  const { data: applied } = canAdmin && app && /^[0-9a-f-]{36}$/.test(app) ? await supabase.from('applications').select('id, name, wanted, phone, email').eq('school_id', school.id).eq('id', app).eq('kind', 'staff').eq('status', 'accepted').is('enrolled_staff_id', null).maybeSingle() : { data: null }
+  const words = (applied?.name ?? '').split(/\s+/).filter(Boolean)
+  const pre = applied ? { first_name: words[0] ?? '', surname: words.length > 1 ? words.slice(1).join(' ') : '', position: applied.wanted ?? '', phone: applied.phone ?? '', email: applied.email ?? '' } : null
   const screen = SCREEN[kind]
   const [{ data: staff }, { data: members }, { data: pay }, { data: rooms }] = await Promise.all([
     supabase.from('staff').select('id, user_id, title, surname, first_name, position, section, status').eq('school_id', school.id).eq('kind', kind).order('surname'),
@@ -29,12 +33,14 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
     <>
       <h2>{screen.title}</h2>
       <Notice error={error} />
+      {pre && applied ? <div className="card ok" style={{ fontWeight: 400 }}><b>{applied.name}</b> was accepted{applied.wanted ? ` as ${applied.wanted}` : ''}. Press “+ New {screen.one}”: their name, role, phone and email are already filled in. Check them, choose their portal role and save.</div> : null}
       {canAdmin ? (
         <p>
           <Modal label={`+ New ${screen.one}`} title={`New ${screen.one}`} wide>
             <form action={addStaff}>
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="kind" value={kind} />
+              {applied ? <input type="hidden" name="application" value={applied.id} /> : null}
               <div className="row">
                 <div>
                   <label htmlFor="f1">Title</label>
@@ -42,18 +48,18 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
                     {['', 'Mr', 'Mrs', 'Miss', 'Ms', 'Dr'].map((x) => <option key={x} value={x}>{x || '—'}</option>)}
                   </select>
                 </div>
-                <div><label htmlFor="f2">First name</label><input id="f2" name="first_name" type="text" required /></div>
-                <div><label htmlFor="f3">Surname</label><input id="f3" name="surname" type="text" required /></div>
+                <div><label htmlFor="f2">First name</label><input id="f2" name="first_name" type="text" defaultValue={pre?.first_name ?? ''} required /></div>
+                <div><label htmlFor="f3">Surname</label><input id="f3" name="surname" type="text" defaultValue={pre?.surname ?? ''} required /></div>
               </div>
               <div className="row">
-                <div><label htmlFor="f4">Role</label><input id="f4" name="position" type="text" defaultValue={screen.job} /></div>
+                <div><label htmlFor="f4">Role</label><input id="f4" name="position" type="text" defaultValue={pre?.position || screen.job} /></div>
                 <div>
                   <label htmlFor="f5">Section</label>
                   <select id="f5" name="section">
                     {Object.entries(SECTION).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
                   </select>
                 </div>
-                <div><label htmlFor="f6">Phone</label><input id="f6" name="phone" type="tel" /></div>
+                <div><label htmlFor="f6">Phone</label><input id="f6" name="phone" type="tel" defaultValue={pre?.phone ?? ''} /></div>
               </div>
               <label htmlFor="f7">Home address</label>
               <input id="f7" name="address" type="text" />
@@ -62,7 +68,7 @@ export async function StaffScreen({ slug, kind, error }: { slug: string; kind: K
                 <label key={value} className="chk"><input type="checkbox" name="roles" value={value} defaultChecked={i === 0 && kind !== 'admin'} /> {text}</label>
               ))}
               <div className="row">
-                <div><label htmlFor="f8">Email (used to sign in)</label><input id="f8" name="email" type="email" /></div>
+                <div><label htmlFor="f8">Email (used to sign in)</label><input id="f8" name="email" type="email" defaultValue={pre?.email ?? ''} /></div>
                 <div><label htmlFor="f9">Starting password (8 or more characters)</label><input id="f9" name="password" type="text" minLength={8} autoComplete="off" /></div>
               </div>
               <p className="hint">A portal role needs an email and a starting password. Untick the roles to keep a record with no sign-in.</p>
