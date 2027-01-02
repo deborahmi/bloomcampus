@@ -1,3 +1,4 @@
+import { PhotoInput } from '@/components/picture-input'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
@@ -36,8 +37,8 @@ export default async function EditStaff({ params, searchParams }: Props) {
         {/* eslint-disable-next-line @next/next/no-img-element -- a private photo behind a one-hour link */}
         {face ? <img src={face} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10 }} /> : <div aria-hidden style={{ width: 72, height: 72, borderRadius: 10, background: 'var(--bg)', display: 'grid', placeItems: 'center', fontSize: 28 }}>👤</div>}
         <div>
-          <label htmlFor="sp-f">Passport photo (JPG, PNG or WebP, up to 2 MB)</label>
-          <input id="sp-f" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+          <label htmlFor="sp-f">Passport photo</label>
+          <PhotoInput id="sp-f" name="photo" required />
         </div>
         <button className="btn g">{face ? 'Replace photo' : 'Add photo'}</button>
       </form>

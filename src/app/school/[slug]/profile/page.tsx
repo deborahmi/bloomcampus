@@ -1,3 +1,4 @@
+import { PhotoInput } from '@/components/picture-input'
 import { ColourCount } from './colour-count'
 import { fullAddress, NIGERIAN_STATES } from '@/lib/colour'
 import { getSchool } from '@/lib/school'
@@ -42,8 +43,7 @@ export default async function Profile({ params, searchParams }: Props) {
               <form action={saveLogo}>
                 <input type="hidden" name="slug" value={slug} />
                 <label htmlFor="lg-f">{logo ? 'Change the logo' : 'Add your logo'}</label>
-                <input id="lg-f" name="logo" type="file" accept="image/jpeg,image/png,image/webp" required />
-                <p className="hint" style={{ margin: '4px 0 8px' }}>JPG, PNG or WebP, up to 2 MB. A square picture looks best. It shows on your public page and on ID cards.</p>
+                <PhotoInput id="lg-f" name="logo" required longest={800} hint="A square picture looks best. It shows on your public page and on ID cards. Large pictures are made smaller for you." />
                 <button className="btn">Save logo</button>
               </form>
               {logo ? <form action={removeLogo} style={{ marginTop: 8 }}><input type="hidden" name="slug" value={slug} /><button className="lnk">Remove the logo</button></form> : null}

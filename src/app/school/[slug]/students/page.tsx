@@ -1,3 +1,4 @@
+import { PhotoInput } from '@/components/picture-input'
 import { nextAdmissionNo, numberSeries } from '@/lib/admission-no'
 import { photoUrls } from '@/lib/photos'
 import { saveStudentPhoto } from '../me'
@@ -117,8 +118,7 @@ export default async function Students({ params, searchParams }: Props) {
                             <input type="hidden" name="id" value={s.id} />
                             <input type="hidden" name="view" value={classId ?? ''} />
                             <label htmlFor={`ph-${s.id}`}>Passport photo</label>
-                            <input id={`ph-${s.id}`} name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
-                            <p className="hint" style={{ margin: '4px 0 0' }}>JPG, PNG or WebP, up to 2 MB. On a phone you can take the picture with the camera.</p>
+                            <PhotoInput id={`ph-${s.id}`} name="photo" required />
                             <p style={{ margin: '12px 0 0' }}><button className="btn">Save photo</button></p>
                           </form>
                         </Modal>

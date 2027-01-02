@@ -1,3 +1,4 @@
+import { PhotoInput } from '@/components/picture-input'
 import { getSchool } from '@/lib/school'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { photoUrl } from '@/lib/photos'
@@ -51,7 +52,7 @@ export function myProfile(page: string) {
             <input type="hidden" name="page" value={page} />
             <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
               <Photo url={await photoUrl(staff.photo_path)} name={name} />
-              <div style={{ flex: 1, minWidth: 200 }}><label htmlFor="mp-ph">Passport photo</label><input id="mp-ph" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><p className="hint" style={{ margin: '4px 0 0' }}>JPG, PNG or WebP, up to 2 MB.</p></div>
+              <div style={{ flex: 1, minWidth: 200 }}><label htmlFor="mp-ph">Passport photo</label><PhotoInput id="mp-ph" name="photo" /></div>
             </div>
             <div className="row">
               <div><label htmlFor="mp-t">Title</label><select id="mp-t" name="title" defaultValue={staff.title ?? ''}><option value="">—</option>{['Mr', 'Mrs', 'Miss', 'Ms', 'Dr', 'Pastor', 'Rev', 'Alhaji', 'Alhaja'].map((x) => <option key={x}>{x}</option>)}</select></div>
@@ -101,7 +102,7 @@ export function myProfile(page: string) {
           <input type="hidden" name="slug" value={slug} />
           <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
             <Photo url={await photoUrl(me.photo_path)} name={name} />
-            <div style={{ flex: 1, minWidth: 200 }}><label htmlFor="ms-ph">Passport photo</label><input id="ms-ph" name="photo" type="file" accept="image/jpeg,image/png,image/webp" /><p className="hint" style={{ margin: '4px 0 0' }}>JPG, PNG or WebP, up to 2 MB.</p></div>
+            <div style={{ flex: 1, minWidth: 200 }}><label htmlFor="ms-ph">Passport photo</label><PhotoInput id="ms-ph" name="photo" /></div>
           </div>
           <div className="row">
             <div><label htmlFor="ms-p">Phone (optional)</label><input id="ms-p" name="phone" type="tel" defaultValue={me.phone ?? ''} autoComplete="tel" /></div>
