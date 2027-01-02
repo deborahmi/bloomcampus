@@ -315,6 +315,8 @@ export async function saveStudent(fd: FormData) {
       if (madeParent) await supabase.from('parents').delete().eq('id', parentId)
       back(slug, page, why(error, 'Another student already has that admission number.'))
     }
+    // Saved from an accepted application: the application is marked so it is not added twice.
+    if (/^[0-9a-f-]{36}$/.test(t(fd, 'application'))) await supabase.from('applications').update({ enrolled_student_id: made.id }).eq('school_id', school.id).eq('id', t(fd, 'application'))
     if (password) {
       const problem = await makeStudentLogin(school.id, slug, made.id, fields.admission_no, password)
       if (problem) back(slug, 'students', `The student was saved, but the portal sign-in could not be created: ${problem}`)

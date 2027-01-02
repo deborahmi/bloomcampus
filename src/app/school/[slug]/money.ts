@@ -121,8 +121,9 @@ export async function decideTransfer(fd: FormData) {
   const { supabase, school, canFinance } = await getSchool(slug)
   if (!canFinance) back(slug, 'feestat', denied)
   const id = t(fd, 'id')
-  const { data: paid } = await supabase.from('payments').select('amount, students ( user_id )').eq('school_id', school.id).eq('id', id).maybeSingle()
-  const payer = (paid?.students as unknown as { user_id: string | null } | null)?.user_id
+  const { data: paid } = await supabase.from('payments').select('amount, student_id').eq('school_id', school.id).eq('id', id).maybeSingle()
+  const { data: owner } = paid ? await supabase.from('students').select('user_id').eq('school_id', school.id).eq('id', paid.student_id).maybeSingle() : { data: null }
+  const payer = owner?.user_id
   if (t(fd, 'decision') === 'confirm') {
     const { data: number, error } = await supabase.rpc('confirm_payment', { p_payment: id })
     if (!error && number) await notify({ school: school.id, roles: ['student'], users: [payer], title: 'Transfer approved', body: `Your transfer of ${naira(Number(paid?.amount ?? 0))} was approved. Receipt ${number} is ready.`, go: 'srcpt' })

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { siteOrigin } from '@/lib/origin'
 import { admissionOpen, positionsOf, prefsOf } from '@/lib/admissions'
@@ -15,7 +16,7 @@ export default async function Admissions({ params, searchParams }: Props) {
   if (!canManage) return (<><h2>Admissions</h2><div className="card">Only the school’s management can see applications.</div></>)
   const [{ data: prof }, { data: apps }, origin] = await Promise.all([
     supabase.from('schools').select('profile').eq('id', school.id).single(),
-    supabase.from('applications').select('id, kind, name, wanted, gender, date_of_birth, guardian_name, phone, email, note, status, created_at').eq('school_id', school.id).order('created_at', { ascending: false }).limit(1000),
+    supabase.from('applications').select('id, kind, name, wanted, gender, date_of_birth, guardian_name, phone, email, note, status, enrolled_student_id, created_at').eq('school_id', school.id).order('created_at', { ascending: false }).limit(1000),
     siteOrigin(),
   ])
   const p = (prof?.profile ?? {}) as Record<string, unknown>
@@ -55,9 +56,10 @@ export default async function Admissions({ params, searchParams }: Props) {
                   <td style={{ whiteSpace: 'normal', maxWidth: 360 }}>{[a.wanted, a.gender, age(a.date_of_birth) !== null ? `age ${age(a.date_of_birth)}` : null, a.guardian_name ? `Guardian: ${a.guardian_name}` : null, a.note].filter(Boolean).join(' · ')}</td>
                   <td>{a.phone}{a.email ? <><br /><span className="hint">{a.email}</span></> : null}</td>
                   <td>{a.created_at.slice(0, 10)}</td>
-                  <td>{a.status === 'accepted' ? <span className="ok">Accepted</span> : a.status === 'declined' ? <span className="no">Declined</span> : 'Pending'}</td>
+                  <td>{a.enrolled_student_id ? <span className="ok">Enrolled ✓</span> : a.status === 'accepted' ? <span className="ok">Accepted</span> : a.status === 'declined' ? <span className="no">Declined</span> : 'Pending'}</td>
                   <td>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      {a.kind === 'student' && a.status === 'accepted' && !a.enrolled_student_id ? <Link className="btn g" style={{ padding: '2px 10px' }} href={`/school/${slug}/students?app=${a.id}`}>Add as student</Link> : null}
                       {a.status !== 'accepted' ? act(a.id, 'accepted', 'Accept') : null}
                       {a.status !== 'declined' ? act(a.id, 'declined', 'Decline') : null}
                       {a.status !== 'pending' ? act(a.id, 'pending', 'Undo') : null}
@@ -70,7 +72,7 @@ export default async function Admissions({ params, searchParams }: Props) {
             </tbody>
           </table>
         </div>
-        <p className="hint" style={{ margin: '10px 0 0' }}>Accepting marks the application; it does not create the student or staff member. Add them under People when they take up the place.</p>
+        <p className="hint" style={{ margin: '10px 0 0' }}>After accepting a student’s application, press “Add as student”: the student form opens with their details filled in. Accepted staff are added under People.</p>
       </div>
       <div className="card">
         <b>Available staff positions</b>

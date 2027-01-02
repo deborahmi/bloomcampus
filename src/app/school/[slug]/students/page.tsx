@@ -10,9 +10,9 @@ import { TableSearch } from '@/components/table-search'
 import { FilterSelect } from '@/components/filter-select'
 import { deleteStudent } from '../actions'
 import { Notice } from '../notice'
-import { StudentForm } from '../student-form'
+import { StudentForm, type Prefill } from '../student-form'
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; status?: string; ok?: string }> }
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ error?: string; class?: string; status?: string; ok?: string; app?: string }> }
 
 function age(dob: string | null) {
   if (!dob) return '—'
@@ -25,7 +25,7 @@ function age(dob: string | null) {
 
 export default async function Students({ params, searchParams }: Props) {
   const { slug } = await params
-  const { error, ok, class: classId, status } = await searchParams
+  const { error, ok, class: classId, status, app } = await searchParams
   const { supabase, school, canManage } = await getSchool(slug)
   let query = supabase.from('students').select('id, admission_no, surname, first_name, other_name, gender, date_of_birth, classroom_id, residence, status, address, user_id, photo_path').eq('school_id', school.id).order('surname').order('first_name')
   // A teacher sees only the class they are class teacher of.
@@ -43,6 +43,15 @@ export default async function Students({ params, searchParams }: Props) {
   const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const room = new Map(rooms.map((r) => [r.id, r]))
   const pics = await photoUrls((students ?? []).map((s) => s.photo_path))
+  // Coming from Admissions: an accepted application, ready to be saved as a student.
+  const { data: applied } = canManage && app && /^[0-9a-f-]{36}$/.test(app) ? await supabase.from('applications').select('id, name, wanted, gender, date_of_birth, guardian_name, phone').eq('school_id', school.id).eq('id', app).eq('kind', 'student').eq('status', 'accepted').maybeSingle() : { data: null }
+  const names = (applied?.name ?? '').split(/\s+/).filter(Boolean)
+  const wanted = (applied?.wanted ?? '').trim().toLowerCase()
+  const prefill: Prefill | undefined = applied ? {
+    application: applied.id, surname: names.length > 1 ? names[names.length - 1] : '', first_name: names[0] ?? '', other_name: names.slice(1, -1).join(' '),
+    gender: applied.gender === 'Male' ? 'Male' : 'Female', date_of_birth: applied.date_of_birth ?? '',
+    classroom_id: rooms.find((r) => r.name.trim().toLowerCase() === wanted)?.id ?? '', parent_name: applied.guardian_name ?? '', parent_phone: applied.phone ?? '',
+  } : undefined
   const boarding = school.boarding_mode === 'both'
   const lastNo = last?.[0]?.admission_no ?? ''
   const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''
@@ -51,6 +60,13 @@ export default async function Students({ params, searchParams }: Props) {
       <h2>Students &amp; Pupils</h2>
       <Notice error={error} />
       {ok ? <p role="status" className="card ok">{ok}</p> : null}
+      {prefill && applied ? (
+        <div className="card">
+          <b>Add {applied.name} as a student</b>
+          <p className="hint" style={{ margin: '4px 0 8px' }}>From their accepted application{applied.wanted ? ` for ${applied.wanted}` : ''}. Check the names and the class, give an admission number, then save. The name was split for you: the first word as first name and the last as surname.</p>
+          <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextNo={nextNo} prefill={prefill} />
+        </div>
+      ) : null}
       <div className="card">
         {canManage ? (
           <p>
