@@ -1,5 +1,6 @@
 'use server'
 
+import { prefsOf } from '@/lib/admissions'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { getSchool } from '@/lib/school'
@@ -94,6 +95,11 @@ export async function decideApplication(fd: FormData) {
   const { supabase, school, userId } = await getSchool(slug)
   const status = t(fd, 'status')
   if (!['accepted', 'declined', 'pending'].includes(status)) back(slug, 'adm', 'Choose Accept or Decline.')
+  if (status === 'accepted') {
+    const { data: row } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+    const prefs = prefsOf(row?.profile)
+    if (prefs.noAcceptAfter && prefs.admDeadline && new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) > prefs.admDeadline) back(slug, 'adm', `The deadline (${prefs.admDeadline}) has passed, and your Preference stops applicants being accepted after it. Change the deadline or that switch to accept this one.`)
+  }
   const { data, error } = await supabase.from('applications').update({ status, decided_by: userId }).eq('school_id', school.id).eq('id', t(fd, 'id')).select('id')
   back(slug, 'adm', error || !data?.length ? 'Only the school’s management can decide applications.' : undefined)
 }
@@ -108,7 +114,7 @@ export async function deleteApplication(fd: FormData) {
 export async function savePrefs(fd: FormData) {
   const slug = t(fd, 'slug')
   const deadline = t(fd, 'admDeadline')
-  const prefs = { admDeadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '', closeAfter: fd.get('closeAfter') === 'on', studentsSeeReports: fd.get('studentsSeeReports') === 'on' }
+  const prefs = { admDeadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '', closeAfter: fd.get('closeAfter') === 'on', noAcceptAfter: fd.get('noAcceptAfter') === 'on', remindDefaulters: fd.get('remindDefaulters') === 'on', studentsSeeReports: fd.get('studentsSeeReports') === 'on' }
   const { error } = await patchProfile(slug, (p) => ({ ...p, prefs }))
   back(slug, 'pref', error, 'Preferences saved.')
 }

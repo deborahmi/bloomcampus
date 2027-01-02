@@ -289,4 +289,12 @@ r = await as(adminA, 'select title from public.notifications where school_id is 
 r = await as(adminA, `insert into public.notifications (school_id, roles, title) values ('${U(11)}','{student}','Spam')`); check('nobody signed in can write a notification directly', !!r.err, r)
 r = await as(studA, `insert into public.notification_reads (notification_id) values ('${U(62)}')`); check('a student can mark their notification as read', !r.err, r)
 r = await as(studA, `insert into public.notification_reads (notification_id) values ('${U(61)}')`); check('a student cannot mark a notification they cannot see', !!r.err, r)
+await db.exec(`insert into public.homework (id, school_id, class_subject_id, due_on, tasks) values ('${U(98)}','${U(11)}','${U(62)}','2027-01-10','[{"text":"Essay","marks":10}]')`)
+const hwScore = `insert into public.homework_scores (homework_id, student_id, school_id, score) values ('${U(98)}','${U(81)}','${U(11)}',8)`
+r = await as(teachA2, hwScore); check('the subject teacher can fill the homework register', !r.err, r)
+r = await as(acctA, hwScore); check('other staff cannot fill the homework register', !!r.err, r)
+r = await as(studA, hwScore); check('a student cannot score their own homework', !!r.err, r)
+await db.exec(hwScore + `; insert into public.homework_scores (homework_id, student_id, school_id, score) values ('${U(98)}','${U(82)}','${U(11)}',5)`)
+r = await as(studA, 'select * from public.homework_scores'); check('a student sees only their own homework score', r.rows?.length === 1 && +r.rows[0].score === 8, r)
+r = await as(adminB, 'select * from public.homework_scores'); check('another school cannot read the homework register', (r.rows?.length ?? 0) === 0, r)
 console.log(fail ? `\n${fail} FAILED` : '\nall access checks passed'); process.exit(fail ? 1 : 0)

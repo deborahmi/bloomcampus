@@ -1,3 +1,5 @@
+import { prefsOf } from '@/lib/admissions'
+import { remindDefaulters } from '../money'
 import { ExportLink } from '@/components/export-link'
 import Link from 'next/link'
 import { getSchool } from '@/lib/school'
@@ -25,6 +27,8 @@ export default async function FeesStatus({ params, searchParams }: Props) {
   const { data: names } = waiting?.length ? await supabase.from('students').select('id, first_name, surname').in('id', waiting.map((w) => w.student_id)) : { data: [] }
   const who = new Map((names ?? []).map((n) => [n.id, `${n.first_name} ${n.surname}`]))
   const transfers = (waiting ?? []).filter((w) => w.method === 'bank_transfer')
+  const { data: prof } = await supabase.from('schools').select('profile').eq('id', school.id).single()
+  const remind = prefsOf(prof?.profile).remindDefaulters
   const rows = students.map((s) => ({ s, book: ledger(s, bills, paid) }))
   const owing = rows.filter((r) => r.book.balance > 0)
   const clear = rows.filter((r) => r.book.balance <= 0)
@@ -39,6 +43,12 @@ export default async function FeesStatus({ params, searchParams }: Props) {
       <Notice error={q.error} />
       {q.ok ? <p role="status" className="card ok">{q.ok}</p> : null}
       <p><ExportLink slug={slug} what="feestat" query={{ term: term.id, class: q.class }} /></p>
+      {canFinance && remind && owing.length ? (
+        <form action={remindDefaulters} style={{ margin: '0 0 10px' }}>
+          <input type="hidden" name="slug" value={slug} /><input type="hidden" name="term_id" value={term.id} /><input type="hidden" name="class" value={q.class ?? ''} />
+          <button className="btn g">🔔 Remind parents who owe ({owing.length})</button>
+        </form>
+      ) : null}
       <div className="note">Fully paid students and defaulters. A defaulter is anyone with an unpaid compulsory fee. Optional bills do not count.</div>
       <div className="stats">
         <div className="stat">Fully paid<b>{clear.length}</b></div>

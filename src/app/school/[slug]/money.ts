@@ -188,3 +188,23 @@ export async function saveSchoolPaystack(fd: FormData) {
   const { error } = await admin.from('school_secrets').upsert({ school_id: school.id, paystack_secret: remove ? null : key, updated_at: new Date().toISOString() })
   back(slug, 'pay', error ? 'The key could not be saved. Please try again.' : undefined, remove ? 'Paystack is disconnected. Parents can still pay by bank transfer.' : key.startsWith('sk_live_') ? 'Paystack is connected with your live key. Parents can now pay online.' : 'Paystack is connected with your test key. No real money moves until you save the live key.')
 }
+
+// Sends a bell reminder to every student who still owes a compulsory fee this term (in one class, or the whole school).
+export async function remindDefaulters(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const term = t(fd, 'term_id')
+  const room = t(fd, 'class')
+  const page = `feestat?term=${term}${room ? `&class=${room}` : ''}`
+  const { supabase, school, canFinance } = await getSchool(slug)
+  if (!canFinance) back(slug, page, denied)
+  const { students, bills, paid } = await termFees(supabase, school.id, term, room || undefined)
+  const owing = students.map((s) => ({ s, book: ledger(s, bills, paid) })).filter((x) => x.book.balance > 0)
+  if (!owing.length) back(slug, page, 'Nobody owes a compulsory fee here.')
+  const { data: logins } = await supabase.from('students').select('id, user_id').eq('school_id', school.id).not('user_id', 'is', null).limit(5000)
+  const login = new Map((logins ?? []).map((x) => [x.id, x.user_id as string]))
+  const reach = owing.filter((x) => login.has(x.s.id))
+  for (let i = 0; i < reach.length; i += 200) {
+    await notify(...reach.slice(i, i + 200).map((x) => ({ school: school.id, roles: ['student'], users: [login.get(x.s.id)], title: 'School fees reminder', body: `${naira(x.book.balance)} of this term’s compulsory fees is still unpaid.`, go: 'pay2' })))
+  }
+  redirect(`/school/${slug}/${page}&ok=${encodeURIComponent(`Reminder sent to ${reach.length} of ${owing.length} owing students.${reach.length < owing.length ? ' The rest have no portal sign-in yet.' : ''}`)}`)
+}

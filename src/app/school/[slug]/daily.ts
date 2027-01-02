@@ -23,6 +23,12 @@ export async function saveHomework(fd: FormData) {
   if (!cs) back(slug, 'hw', 'Choose the class and subject.')
   if (!isDay(due)) back(slug, 'hw', 'Choose the due date.')
   if (!tasks.length) back(slug, 'hw', 'Write at least one task.')
+  const id = t(fd, 'id')
+  if (id) {
+    // Changing homework: the class and subject stay as they were, so scores already in its register still fit.
+    const { data, error } = await supabase.from('homework').update({ due_on: due, calculator: fd.get('calculator') === 'on', tasks }).eq('school_id', school.id).eq('id', id).select('id')
+    back(slug, 'hw', error || !data?.length ? 'You can only change homework for a subject you teach.' : undefined)
+  }
   const { error } = await supabase.from('homework').insert({ school_id: school.id, class_subject_id: cs, due_on: due, calculator: fd.get('calculator') === 'on', tasks, created_by: userId })
   if (!error) {
     const { data: link } = await supabase.from('class_subjects').select('classroom_id').eq('school_id', school.id).eq('id', cs).maybeSingle()
@@ -95,4 +101,30 @@ export async function saveTimeBook(fd: FormData) {
   }
   if (cleared.length) await supabase.from('staff_attendance').delete().eq('school_id', school.id).eq('day', day).in('staff_id', cleared)
   back(slug, page, undefined, 'Time book saved.')
+}
+
+// The homework register: a score for each student, out of the homework's total marks. An empty box clears the score.
+export async function saveHomeworkScores(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const id = t(fd, 'id')
+  const page = `hw/${id}`
+  const { supabase, school } = await getSchool(slug)
+  const { data: hw } = await supabase.from('homework').select('id, class_subject_id, tasks').eq('school_id', school.id).eq('id', id).maybeSingle()
+  if (!hw) back(slug, 'hw', 'That homework was not found.')
+  const total = ((hw.tasks ?? []) as { marks: number }[]).reduce((n, x) => n + (Number(x.marks) || 0), 0)
+  const { data: link } = await supabase.from('class_subjects').select('classroom_id').eq('school_id', school.id).eq('id', hw.class_subject_id).maybeSingle()
+  const { data: students } = await supabase.from('students').select('id').eq('school_id', school.id).eq('classroom_id', link?.classroom_id ?? '').eq('status', 'active').limit(2000)
+  const keep: { homework_id: string; student_id: string; school_id: string; score: number }[] = []
+  const clear: string[] = []
+  for (const s of students ?? []) {
+    const raw = t(fd, `score:${s.id}`)
+    if (raw === '') { clear.push(s.id); continue }
+    const score = Math.round(Number(raw) * 10) / 10
+    if (!(score >= 0 && score <= total)) back(slug, page, `Each score must be from 0 to ${total}.`)
+    keep.push({ homework_id: hw.id, student_id: s.id, school_id: school.id, score })
+  }
+  const saved = keep.length ? await supabase.from('homework_scores').upsert(keep).select('student_id') : { error: null, data: [] }
+  if (saved.error || (keep.length && !saved.data?.length)) back(slug, page, 'Only the subject teacher or the school’s management can fill this register.')
+  if (clear.length) await supabase.from('homework_scores').delete().eq('homework_id', hw.id).in('student_id', clear)
+  back(slug, page, undefined)
 }

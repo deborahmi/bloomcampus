@@ -91,3 +91,22 @@ export async function saveStudentPhoto(fd: FormData) {
   const { error } = await admin!.from('students').update({ photo_path: saved.path }).eq('school_id', school.id).eq('id', student!.id)
   to(error ? 'The photo could not be saved.' : undefined, `Passport photo saved for ${student!.first_name} ${student!.surname}.`)
 }
+
+// The school's management adds a staff member's passport photo for them.
+export async function saveStaffPhoto(fd: FormData) {
+  const slug = t(fd, 'slug')
+  const id = t(fd, 'id')
+  const to = (error?: string, ok?: string): never => redirect(`/school/${slug}/staff/${id}?${error ? `error=${encodeURIComponent(error)}` : `ok=${encodeURIComponent(ok ?? '')}`}`)
+  const { supabase, school, canManage } = await getSchool(slug)
+  if (!canManage) to('Only the school’s management can add a staff photo.')
+  const { data: person } = await supabase.from('staff').select('id, first_name, surname').eq('school_id', school.id).eq('id', id).maybeSingle()
+  if (!person) to('That staff member was not found.')
+  const photo = photoOf(fd)
+  if (!photo) to('Choose a picture first.')
+  let admin
+  try { admin = createAdminClient() } catch { to('Photos cannot be saved yet: the server is missing its secret key.') }
+  const saved = await savePhoto(photo!, `${school.id}/staff`, person!.id)
+  if (saved.error) to(saved.error)
+  const { error } = await admin!.from('staff').update({ photo_path: saved.path }).eq('school_id', school.id).eq('id', person!.id)
+  to(error ? 'The photo could not be saved.' : undefined, `Passport photo saved for ${person!.first_name} ${person!.surname}.`)
+}

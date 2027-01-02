@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getSchool } from '@/lib/school'
 import { Modal } from '@/components/modal'
 import { FilterSelect } from '@/components/filter-select'
@@ -77,6 +78,23 @@ export default async function Homework({ params, searchParams }: Props) {
                             {tasks.map((x, i) => <li key={i} style={{ marginBottom: 8, whiteSpace: 'pre-wrap' }}>{x.text} <span className="hint">({x.marks} marks)</span></li>)}
                           </ol>
                         </Modal>
+                        {link && canSet(link) ? (
+                          <>
+                            <Modal label="Edit" title={`Edit homework · ${title}`} className="lnk" wide>
+                              <form action={saveHomework}>
+                                <input type="hidden" name="slug" value={slug} />
+                                <input type="hidden" name="id" value={h.id} />
+                                <input type="hidden" name="class_subject_id" value={h.class_subject_id} />
+                                <label>Due date</label>
+                                <input name="due_on" type="date" defaultValue={h.due_on} aria-label="Due date" required />
+                                <label className="chk"><input type="checkbox" name="calculator" defaultChecked={h.calculator} /> Allow students to use a calculator for this homework</label>
+                                <TaskFields start={tasks} />
+                                <p style={{ margin: '12px 0 0' }}><button className="btn">Save</button></p>
+                              </form>
+                            </Modal>
+                            <Link className="lnk" href={`/school/${slug}/hw/${h.id}`}>Register</Link>
+                          </>
+                        ) : null}
                         {link && canSet(link) ? (
                           <form action={deleteHomework}>
                             <input type="hidden" name="slug" value={slug} />

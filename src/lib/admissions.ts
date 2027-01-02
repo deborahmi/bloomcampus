@@ -1,8 +1,8 @@
 // Whether a school is taking applications right now, worked out from its profile.
-export type Prefs = { admDeadline: string; closeAfter: boolean; studentsSeeReports: boolean }
+export type Prefs = { admDeadline: string; closeAfter: boolean; noAcceptAfter: boolean; remindDefaulters: boolean; studentsSeeReports: boolean }
 export function prefsOf(profile: unknown): Prefs {
   const p = ((profile as { prefs?: unknown } | null)?.prefs ?? {}) as Record<string, unknown>
-  return { admDeadline: typeof p.admDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.admDeadline) ? p.admDeadline : '', closeAfter: p.closeAfter !== false, studentsSeeReports: p.studentsSeeReports !== false }
+  return { admDeadline: typeof p.admDeadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.admDeadline) ? p.admDeadline : '', closeAfter: p.closeAfter !== false, noAcceptAfter: p.noAcceptAfter === true, remindDefaulters: p.remindDefaulters !== false, studentsSeeReports: p.studentsSeeReports !== false }
 }
 export function positionsOf(profile: unknown): string[] {
   const list = (profile as { positions?: unknown } | null)?.positions

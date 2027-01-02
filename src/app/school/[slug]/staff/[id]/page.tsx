@@ -3,17 +3,19 @@ import { redirect } from 'next/navigation'
 import { getSchool } from '@/lib/school'
 import { BankFields } from '@/components/bank-fields'
 import { saveStaff } from '../../actions'
+import { saveStaffPhoto } from '../../me'
+import { photoUrl } from '@/lib/photos'
 import { Notice } from '../../notice'
 
-type Props = { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ error?: string }> }
+type Props = { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }
 const ROLES: [string, string][] = [['teacher', 'Teacher'], ['house_staff', 'House master or mistress'], ['accountant', 'Accountant/Bursar'], ['principal', 'Principal (one per school)'], ['vice_principal', 'Vice principal'], ['head_teacher', 'Head teacher (nursery & primary)']]
 const PAGE: Record<string, [string, string]> = { teacher: ['teach', 'Teachers'], accountant: ['acct', 'School Accountants/Bursars'], admin: ['admins', 'Admins'] }
 
 export default async function EditStaff({ params, searchParams }: Props) {
   const { slug, id } = await params
-  const { error } = await searchParams
+  const { error, ok } = await searchParams
   const { supabase, school, canManage, canAdmin, canFinance } = await getSchool(slug)
-  const { data: s } = await supabase.from('staff').select('id, user_id, title, surname, first_name, phone, email, address, position, section, kind').eq('school_id', school.id).eq('id', id).maybeSingle()
+  const { data: s } = await supabase.from('staff').select('id, user_id, title, surname, first_name, phone, email, address, position, section, kind, photo_path').eq('school_id', school.id).eq('id', id).maybeSingle()
   if (!s || !canManage) redirect(`/school/${slug}/teach`)
   const [{ data: members }, { data: pay }] = await Promise.all([
     s.user_id ? supabase.from('memberships').select('role').eq('school_id', school.id).eq('user_id', s.user_id).eq('status', 'active') : Promise.resolve({ data: [] as { role: string }[] }),
@@ -21,11 +23,24 @@ export default async function EditStaff({ params, searchParams }: Props) {
   ])
   const has = (members ?? []).map((m) => m.role as string)
   const [back, list] = PAGE[s.kind] ?? PAGE.teacher
+  const face = await photoUrl(s.photo_path)
   return (
     <>
       <h2>Edit {s.first_name} {s.surname}</h2>
       <p><Link href={`/school/${slug}/${back}`}>← {list}</Link></p>
       <Notice error={error} />
+      {ok ? <p role="status" className="card ok">{ok}</p> : null}
+      <form action={saveStaffPhoto} className="card" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="id" value={s.id} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a private photo behind a one-hour link */}
+        {face ? <img src={face} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 10 }} /> : <div aria-hidden style={{ width: 72, height: 72, borderRadius: 10, background: 'var(--bg)', display: 'grid', placeItems: 'center', fontSize: 28 }}>👤</div>}
+        <div>
+          <label htmlFor="sp-f">Passport photo (JPG, PNG or WebP, up to 2 MB)</label>
+          <input id="sp-f" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+        </div>
+        <button className="btn g">{face ? 'Replace photo' : 'Add photo'}</button>
+      </form>
       <form action={saveStaff} className="card">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="id" value={s.id} />

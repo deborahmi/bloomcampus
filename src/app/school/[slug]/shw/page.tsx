@@ -37,6 +37,8 @@ export default async function MyHomework({ params }: { params: Promise<{ slug: s
   }
   const ids = (taught ?? []).map((x) => x.id)
   const { data: work } = ids.length ? await supabase.from('homework').select('id, class_subject_id, due_on, calculator, tasks').in('class_subject_id', ids).order('due_on', { ascending: false }).limit(100) : { data: [] }
+  const { data: marks } = work?.length ? await supabase.from('homework_scores').select('homework_id, score').in('homework_id', work.map((h) => h.id)) : { data: [] }
+  const mark = new Map((marks ?? []).map((m) => [m.homework_id, Number(m.score)]))
   const name = new Map((subjects ?? []).map((s) => [s.id, s.name as string]))
   const of = new Map((taught ?? []).map((x) => [x.id, name.get(x.subject_id) ?? 'Subject']))
   const today = new Date().toISOString().slice(0, 10)
@@ -51,6 +53,7 @@ export default async function MyHomework({ params }: { params: Promise<{ slug: s
             <ol style={{ paddingLeft: 20, listStyle: 'decimal', margin: '8px 0 0' }}>
               {tasks.map((x, i) => <li key={i} style={{ marginBottom: 6, whiteSpace: 'pre-wrap' }}>{x.text} <span className="hint">({x.marks} marks)</span></li>)}
             </ol>
+            {mark.has(h.id) ? <p style={{ margin: '8px 0 0' }}><span className="ok">Your score: {mark.get(h.id)} out of {tasks.reduce((n, x) => n + (Number(x.marks) || 0), 0)}</span></p> : null}
           </div>
         )
       })}
