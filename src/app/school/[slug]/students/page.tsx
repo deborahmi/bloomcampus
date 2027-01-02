@@ -1,3 +1,4 @@
+import { nextAdmissionNo, numberSeries } from '@/lib/admission-no'
 import { photoUrls } from '@/lib/photos'
 import { saveStudentPhoto } from '../me'
 import { classScope, NOT_CLASS_TEACHER } from '@/lib/class-teacher'
@@ -38,7 +39,7 @@ export default async function Students({ params, searchParams }: Props) {
     query,
     supabase.from('classrooms').select('id, name, level, stream').eq('school_id', school.id).order('sort_order').order('name'),
     supabase.from('parents').select('id, name, phone').eq('school_id', school.id).order('name'),
-    supabase.from('students').select('admission_no').eq('school_id', school.id).order('created_at', { ascending: false }).limit(1),
+    supabase.from('students').select('admission_no, classroom_id').eq('school_id', school.id).order('created_at', { ascending: false }).limit(300),
   ])
   const rooms = (everyRoom ?? []).filter((r) => scope.all || scope.rooms.includes(r.id))
   const room = new Map(rooms.map((r) => [r.id, r]))
@@ -53,8 +54,13 @@ export default async function Students({ params, searchParams }: Props) {
     classroom_id: rooms.find((r) => r.name.trim().toLowerCase() === wanted)?.id ?? '', parent_name: applied.guardian_name ?? '', parent_phone: applied.phone ?? '',
   } : undefined
   const boarding = school.boarding_mode === 'both'
-  const lastNo = last?.[0]?.admission_no ?? ''
-  const nextNo = /^\d+$/.test(lastNo) ? String(Number(lastNo) + 1).padStart(lastNo.length, '0') : ''
+  // The newest student in each section gives that section's next number: secondary has its own run.
+  const series = new Map((everyRoom ?? []).map((r) => [r.id, numberSeries(r.level)]))
+  const nextBy: Record<string, string> = {}
+  for (const row of last ?? []) {
+    const k = series.get(row.classroom_id)
+    if (k && !(k in nextBy)) nextBy[k] = nextAdmissionNo(row.admission_no)
+  }
   return (
     <>
       <h2>Students &amp; Pupils</h2>
@@ -64,14 +70,14 @@ export default async function Students({ params, searchParams }: Props) {
         <div className="card">
           <b>Add {applied.name} as a student</b>
           <p className="hint" style={{ margin: '4px 0 8px' }}>From their accepted application{applied.wanted ? ` for ${applied.wanted}` : ''}. Check the names and the class, give an admission number, then save. The name was split for you: the first word as first name and the last as surname.</p>
-          <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextNo={nextNo} prefill={prefill} />
+          <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextBy={nextBy} prefill={prefill} />
         </div>
       ) : null}
       <div className="card">
         {canManage ? (
           <p>
             <Modal label="+ New student" title="New student" wide>
-              <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextNo={nextNo} />
+              <StudentForm slug={slug} rooms={rooms ?? []} parents={parents ?? []} boarding={school.boarding_mode} nextBy={nextBy} />
             </Modal>
           </p>
         ) : null}

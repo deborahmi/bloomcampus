@@ -1,3 +1,5 @@
+import { AdmissionField } from './admission-field'
+import { numberSeries } from '@/lib/admission-no'
 import { saveStudent } from './actions'
 import { cap } from '@/lib/plans'
 
@@ -7,7 +9,7 @@ export type StudentRow = { id: string; admission_no: string; surname: string; fi
 
 export type Prefill = { surname: string; first_name: string; other_name: string; gender: string; date_of_birth: string; classroom_id: string; parent_name: string; parent_phone: string; application: string }
 
-export function StudentForm({ slug, rooms, parents, boarding, student, nextNo, prefill }: { slug: string; rooms: Room[]; parents: Parent[]; boarding: string; student?: StudentRow; nextNo?: string; prefill?: Prefill }) {
+export function StudentForm({ slug, rooms, parents, boarding, student, nextBy, prefill }: { slug: string; rooms: Room[]; parents: Parent[]; boarding: string; student?: StudentRow; nextBy?: Record<string, string>; prefill?: Prefill }) {
   // An accepted application fills the boxes in, but it is still a new student: nothing is saved until Save is pressed.
   const s = student
   const f = student ?? prefill
@@ -18,7 +20,7 @@ export function StudentForm({ slug, rooms, parents, boarding, student, nextNo, p
       {s ? <input type="hidden" name="id" value={s.id} /> : null}
       {prefill ? <input type="hidden" name="application" value={prefill.application} /> : null}
       <div className="row">
-        <div><label htmlFor="s1">Admission number</label><input id="s1" name="admission_no" type="text" defaultValue={s?.admission_no ?? nextNo ?? ''} required /></div>
+        {s || !nextBy ? <div><label htmlFor="s1">Admission number</label><input id="s1" name="admission_no" type="text" defaultValue={s?.admission_no ?? ''} required /></div> : <AdmissionField next={nextBy} levelOf={Object.fromEntries(rooms.map((r) => [r.id, r.level]))} start={f?.classroom_id ? nextBy[numberSeries(rooms.find((r) => r.id === f.classroom_id)?.level ?? '')] ?? '' : ''} />}
         {boarding === 'both' ? (
           <div>
             <label htmlFor="s2">Day or boarding</label>
